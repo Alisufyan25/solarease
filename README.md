@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # SolarEase — Member 1 Module
 
 Customer, Auth, Calculation Engine, Packages & Sales.
@@ -247,3 +248,7 @@ pytest tests/ -q        # 19 unit tests — the calculation engine
 files a report, raises and approves a quotation, verifies a payment,
 allocates stock, completes an installation and issues warranties — then
 asserts each step actually changed the database.
+=======
+# solar_ease
+This is a project made on Flask API. This project is developed by Python Legends. This project is based on Solar Company where customer comes and order and x,y,z.
+>>>>>>> 6732af04d8bc81d861fa315768786d16ed1ce556
