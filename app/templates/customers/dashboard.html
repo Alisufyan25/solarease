@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import array %}
+{% block crumb %}Overview{% endblock %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">Welcome back</p>
+  <h1 style="margin-bottom:0">{{ current_user.full_name }}</h1>
+</div>
+
+{% if not properties %}
+<div class="card"><div class="empty">
+  <p class="eyebrow">Step one</p>
+  <h3>Add the property you want solar on</h3>
+  <p class="muted small" style="max-width:40ch;margin:0 auto 1.25rem">
+    We need the address and roof details before we can size anything.
+  </p>
+  <a href="{{ url_for('customers.add_property') }}" class="btn btn-solar">Add property</a>
+</div></div>
+
+{% elif not latest %}
+<div class="card"><div class="empty">
+  <p class="eyebrow">Step two</p>
+  <h3>Tell us what you use</h3>
+  <p class="muted small" style="max-width:40ch;margin:0 auto 1.25rem">
+    Take the units from your last electricity bill. That's all it takes to see your system size.
+  </p>
+  <a href="{{ url_for('customers.energy_requirement') }}" class="btn btn-solar">Get my estimate</a>
+</div></div>
+
+{% else %}
+<div class="grid g4" style="margin-bottom:1.5rem">
+  <div class="stat accent">
+    <div class="stat-label">Recommended</div>
+    <div class="stat-value">{{ latest.recommended_capacity_kw | round(0,'floor') | int }}<span class="stat-unit">kW</span></div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Panels</div>
+    <div class="stat-value">{{ latest.estimated_panel_count }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Daily use</div>
+    <div class="stat-value">{{ latest.daily_consumption_kwh }}<span class="stat-unit">kWh</span></div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Estimates run</div>
+    <div class="stat-value">{{ requirement_count }}</div>
+  </div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <div class="card-head">
+      Latest estimate
+      <a href="{{ url_for('customers.calculation_result', req_id=latest.id) }}" class="btn btn-ghost btn-sm">Full breakdown</a>
+    </div>
+    <div class="card-body">
+      <table class="tbl">
+        <tbody>
+          <tr><td class="muted">Property</td><td>{{ latest.property.display_name }} — {{ latest.property.address.city }}</td></tr>
+          <tr><td class="muted">Monthly units</td><td class="num fig">{{ latest.monthly_units_kwh }} kWh</td></tr>
+          <tr><td class="muted">System type</td><td>{{ latest.preferred_system_type.label if latest.preferred_system_type else '—' }}</td></tr>
+          <tr><td class="muted">Backup hours</td><td class="num fig">{{ latest.required_backup_hours or 0 }}</td></tr>
+          <tr><td class="muted">Battery</td><td class="num fig">{{ latest.estimated_battery_kwh or 0 }} kWh</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:1.25rem">{{ array(latest.estimated_panel_count) }}</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-head">Next step</div>
+      <div class="card-body">
+        <p class="small muted" style="margin-top:0">
+          A site survey confirms your roof can take the array and fixes the final design.
+        </p>
+        <button class="btn btn-solar btn-block" disabled
+                title="Survey booking is built by another team member">Book a site survey</button>
+        <p class="hint" style="text-align:center">Survey module arrives with Member 2's work.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:1rem">
+      <div class="card-head">Your properties</div>
+      <div class="card-body">
+        {% for p in properties %}
+        <div style="padding:.5rem 0;border-bottom:1px dashed var(--hairline)">
+          <div style="font-weight:500;font-size:.88rem">{{ p.display_name }}</div>
+          <div class="small muted">{{ p.address.one_line }}</div>
+        </div>
+        {% endfor %}
+        <a href="{{ url_for('customers.add_property') }}" class="btn btn-ghost btn-sm btn-block" style="margin-top:.75rem">Add another</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

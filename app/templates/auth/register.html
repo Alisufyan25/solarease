@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Create account — SolarEase{% endblock %}
+{% block content %}
+<div style="max-width:620px;margin:1rem auto">
+  <p class="eyebrow">Account</p>
+  <h1>Create your account</h1>
+  <p class="muted">Then add a property and we'll size your system in one screen.</p>
+  <div class="card"><div class="card-body">
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="grid g2">{{ field(form.full_name) }}{{ field(form.email) }}</div>
+      <div class="grid g2">{{ field(form.phone) }}{{ field(form.cnic) }}</div>
+      {{ field(form.company_name) }}
+      <div class="grid g2">{{ field(form.password) }}{{ field(form.confirm_password) }}</div>
+      {{ form.submit(class="btn btn-solar") }}
+    </form>
+  </div></div>
+  <p class="small muted" style="text-align:center;margin-top:1rem">
+    Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a>
+  </p>
+</div>
+{% endblock %}

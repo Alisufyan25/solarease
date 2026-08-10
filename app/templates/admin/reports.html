@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block crumb %}Admin / Reports{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Analysis</p><h1>Reports</h1></div>
+
+<div class="grid g3" style="margin-bottom:1.5rem">
+  <div class="stat accent"><div class="stat-label">Average project value</div>
+    <div class="stat-value" style="font-size:1.35rem">{{ avg_value | pkr }}</div></div>
+  <div class="stat"><div class="stat-label">Average install time</div>
+    <div class="stat-value">{{ avg_days }}<span class="stat-unit">days</span></div></div>
+  <div class="stat"><div class="stat-label">Completed projects</div>
+    <div class="stat-value">{{ completed }}</div></div>
+</div>
+
+<div class="split">
+  <div class="card"><div class="card-head">Customers by city</div>
+    <table class="tbl"><thead><tr><th>City</th><th class="num">Customers</th></tr></thead>
+    <tbody>{% for city, n in by_city %}
+      <tr><td>{{ city or 'Unknown' }}</td><td class="num fig">{{ n }}</td></tr>
+    {% else %}<tr><td colspan="2" class="muted small" style="text-align:center;padding:1.25rem">No address data yet.</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:1rem"><div class="card-head">Quotations by status</div><div class="card-body">
+      {% set maxv = (by_status.values() | list | max) if by_status else 1 %}
+      {% for s, n in by_status.items() %}
+      <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.5rem">
+        <div style="width:120px" class="small">{{ s.label }}</div>
+        <div style="flex:1;background:var(--hairline);border-radius:3px;height:16px;overflow:hidden">
+          <div style="width:{{ (n / maxv * 100) | round(1) }}%;height:100%;background:{% if s.value == 'approved' %}var(--leaf){% elif s.value == 'rejected' %}var(--flag){% else %}var(--solar){% endif %}"></div></div>
+        <div class="fig small" style="width:26px;text-align:right">{{ n }}</div>
+      </div>
+      {% else %}<p class="small muted" style="margin:0">No quotations yet.</p>{% endfor %}
+    </div></div>
+
+    <div class="card"><div class="card-head">Most quoted packages</div><div class="card-body">
+      {% for pkg, n in popular %}
+        {% if pkg %}
+        <div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px dashed var(--hairline)">
+          <span class="small">{{ pkg.name }}</span><span class="fig small" style="font-weight:600">{{ n }}</span>
+        </div>{% endif %}
+      {% else %}<p class="small muted" style="margin:0">No package data yet.</p>{% endfor %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

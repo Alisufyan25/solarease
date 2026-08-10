@@ -1,0 +1,7 @@
+body { font-size: 0.95rem; }
+.card { border: 1px solid rgba(0,0,0,.075); }
+.table > :not(caption) > * > * { padding: .6rem .75rem; }
+.navbar-brand { letter-spacing: -.02em; }
+a { text-decoration: none; }
+a:hover { text-decoration: underline; }
+.sticky-lg-top { z-index: 1; }

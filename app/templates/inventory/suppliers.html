@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block crumb %}Inventory / Suppliers{% endblock %}
+{% block topbar_actions %}<a href="{{ url_for('inventory.create_supplier') }}" class="btn btn-solar btn-sm">New supplier</a>{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Supply chain</p><h1>Suppliers</h1></div>
+<div class="card"><table class="tbl">
+<thead><tr><th>Supplier</th><th>Contact</th><th>City</th><th class="num">Products</th><th class="num">Outstanding</th></tr></thead>
+<tbody>{% for s in suppliers %}
+<tr>
+  <td style="font-weight:500">{{ s.name }}</td>
+  <td class="small">{{ s.contact_person or '—' }}<div class="muted fig">{{ s.phone or '' }}</div></td>
+  <td class="small muted">{{ s.city or '—' }}</td>
+  <td class="num fig">{{ s.products | length }}</td>
+  <td class="num fig">{{ s.outstanding_balance | pkr }}</td>
+</tr>{% else %}
+<tr><td colspan="5"><div class="empty"><h3>No suppliers</h3>
+<p class="muted small">Add the companies you buy panels and inverters from.</p>
+<a href="{{ url_for('inventory.create_supplier') }}" class="btn btn-solar">New supplier</a></div></td></tr>
+{% endfor %}</tbody></table></div>
+{% endblock %}

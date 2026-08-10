@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block crumb %}Account / Profile{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Account</p><h1>Your profile</h1></div>
+<div style="max-width:620px"><div class="card"><div class="card-body">
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="grid g2">{{ field(form.full_name) }}{{ field(form.phone) }}</div>
+    <div class="grid g2">{{ field(form.cnic) }}{{ field(form.company_name) }}</div>
+    {{ form.submit(class="btn btn-solar") }}
+  </form>
+</div></div></div>
+{% endblock %}

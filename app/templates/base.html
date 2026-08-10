@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SolarEase{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/solarease.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+
+{%- macro nav(endpoint, label) -%}
+  <a class="nav-link {% if request.endpoint == endpoint %}active{% endif %}" href="{{ url_for(endpoint) }}">{{ label }}</a>
+{%- endmacro -%}
+
+{% if current_user.is_authenticated %}
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('main.dashboard') }}">
+      <span class="brand-mark"></span> SolarEase
+    </a>
+    <nav class="sidebar-nav">
+      {% if current_user.is_customer %}
+        <div class="nav-group">
+          <div class="nav-group-label">My system</div>
+          {{ nav('customers.dashboard', 'Overview') }}
+          {{ nav('customers.energy_requirement', 'Get an estimate') }}
+          {{ nav('customers.requirement_history', 'Past estimates') }}
+          {{ nav('customers.properties', 'My properties') }}
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label">My project</div>
+          {{ nav('surveys.my_surveys', 'Site surveys') }}
+          {{ nav('quotations.my_quotations', 'Quotations') }}
+          {{ nav('payments.my_payments', 'Payments') }}
+          {{ nav('installations.my_projects', 'Installation') }}
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label">After handover</div>
+          {{ nav('warranties.my_warranties', 'Warranties') }}
+          {{ nav('warranties.my_requests', 'Service requests') }}
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label">Browse</div>
+          {{ nav('packages.listing', 'Packages') }}
+          {{ nav('packages.compare', 'Compare') }}
+        </div>
+      {% endif %}
+
+      {% if current_user.has_role(UserRole.ENGINEER) %}
+        <div class="nav-group">
+          <div class="nav-group-label">Field work</div>
+          {{ nav('surveys.queue', 'Survey queue') }}
+          {{ nav('installations.listing', 'Installations') }}
+        </div>
+      {% endif %}
+
+      {% if current_user.has_role(UserRole.TECHNICIAN) %}
+        <div class="nav-group">
+          <div class="nav-group-label">My jobs</div>
+          {{ nav('installations.listing', 'Installations') }}
+          {{ nav('warranties.maintenance_queue', 'Service calls') }}
+        </div>
+      {% endif %}
+
+      {% if current_user.has_role(UserRole.FINANCE_OFFICER) %}
+        <div class="nav-group">
+          <div class="nav-group-label">Finance</div>
+          {{ nav('payments.listing', 'Payments') }}
+          {{ nav('quotations.listing', 'Quotations') }}
+        </div>
+      {% endif %}
+
+      {% if current_user.has_role(UserRole.INVENTORY_MANAGER) %}
+        <div class="nav-group">
+          <div class="nav-group-label">Stock</div>
+          {{ nav('inventory.products', 'Products') }}
+          {{ nav('inventory.suppliers', 'Suppliers') }}
+          {{ nav('installations.listing', 'Allocations') }}
+        </div>
+      {% endif %}
+      {% if current_user.has_role(UserRole.SALES_REP, UserRole.ADMIN) %}
+        <div class="nav-group">
+          <div class="nav-group-label">Sales</div>
+          {{ nav('sales.leads', 'Leads') }}
+          {{ nav('quotations.listing', 'Quotations') }}
+          {{ nav('surveys.queue', 'Surveys') }}
+          {{ nav('sales.performance', 'Performance') }}
+        </div>
+      {% endif %}
+      {% if current_user.is_admin %}
+        <div class="nav-group">
+          <div class="nav-group-label">Operations</div>
+          {{ nav('admin.dashboard', 'Dashboard') }}
+          {{ nav('admin.reports', 'Reports') }}
+          {{ nav('installations.listing', 'Installations') }}
+          {{ nav('payments.listing', 'Payments') }}
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label">Catalogue</div>
+          {{ nav('packages.manage', 'Packages') }}
+          {{ nav('inventory.products', 'Inventory') }}
+          {{ nav('inventory.suppliers', 'Suppliers') }}
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label">Support</div>
+          {{ nav('warranties.maintenance_queue', 'Service requests') }}
+          {{ nav('warranties.claims', 'Warranty claims') }}
+        </div>
+      {% endif %}
+      <div class="nav-group">
+        <div class="nav-group-label">Account</div>
+        {{ nav('admin.notifications', 'Notifications' + (' (' + unread_count|string + ')' if unread_count else '')) }}
+        {{ nav('auth.profile', 'Profile') }}
+        {{ nav('auth.change_password', 'Password') }}
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="who">{{ current_user.full_name }}</div>
+      <div class="who-role">{{ current_user.role.name.label }}</div>
+      <a class="nav-link" style="margin-top:.5rem;padding-left:0" href="{{ url_for('auth.logout') }}">Sign out</a>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="eyebrow" style="margin:0">{% block crumb %}{% endblock %}</div>
+      <div>{% block topbar_actions %}{% endblock %}</div>
+    </header>
+    <div class="page">
+{% else %}
+  <header class="pubnav">
+    <div class="wrap">
+      <a class="brand" href="{{ url_for('main.index') }}"><span class="brand-mark"></span> SolarEase</a>
+      <nav>
+        <a href="{{ url_for('packages.listing') }}">Packages</a>
+        <a href="{{ url_for('auth.login') }}">Sign in</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-solar btn-sm" style="margin-left:1.5rem">Get an estimate</a>
+      </nav>
+    </div>
+  </header>
+  {% block full_bleed %}{% endblock %}
+  <div class="wrap" style="padding-top:2.5rem;padding-bottom:4rem">
+{% endif %}
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}"><span>{{ message }}</span></div>
+        {% endfor %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+
+{% if current_user.is_authenticated %}
+    </div>
+  </div>
+</div>
+{% else %}
+  </div>
+{% endif %}
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

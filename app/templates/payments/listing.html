@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block crumb %}Payments{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Finance</p><h1>Payments</h1></div>
+<div class="grid g3" style="margin-bottom:1.5rem">
+  <div class="stat accent"><div class="stat-label">Collected</div><div class="stat-value" style="font-size:1.4rem">{{ collected | pkr }}</div></div>
+  <div class="stat"><div class="stat-label">Outstanding</div><div class="stat-value" style="font-size:1.4rem">{{ outstanding | pkr }}</div></div>
+  <div class="stat"><div class="stat-label">Awaiting verification</div><div class="stat-value">{{ awaiting }}</div></div>
+</div>
+<form method="get" class="card" style="margin-bottom:1.5rem"><div class="filters">
+  <div class="field"><label class="label">Status</label>
+  <select name="status" class="select"><option value="">All</option>
+  {% for s in statuses %}<option value="{{ s.value }}" {% if current_status == s.value %}selected{% endif %}>{{ s.label }}</option>{% endfor %}
+  </select></div><button class="btn btn-night">Filter</button>
+</div></form>
+<div class="card"><table class="tbl">
+<thead><tr><th>Number</th><th>Customer</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Due</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for p in payments %}
+<tr>
+  <td class="fig" style="font-weight:500">{{ p.payment_number }}</td>
+  <td>{{ p.customer.full_name }}</td>
+  <td class="num fig">{{ p.total_amount | pkr }}</td>
+  <td class="num fig" style="color:var(--leaf)">{{ p.amount_paid | pkr }}</td>
+  <td class="num fig">{{ p.balance_due | pkr }}</td>
+  <td><span class="tag {% if p.status.value == 'fully_paid' %}tag-leaf{% elif p.status.value == 'verification_required' %}tag-solar{% endif %}">{{ p.status.label }}</span></td>
+  <td class="num"><a href="{{ url_for('payments.detail', payment_id=p.id) }}" class="btn btn-ghost btn-sm">Open</a></td>
+</tr>{% else %}
+<tr><td colspan="7"><div class="empty"><h3>No payments</h3><p class="muted small">A schedule is created when a customer approves a quotation.</p></div></td></tr>
+{% endfor %}</tbody></table></div>
+{% endblock %}

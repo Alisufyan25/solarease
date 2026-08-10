@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block crumb %}Admin{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Overview</p><h1>Business dashboard</h1></div>
+
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat accent"><div class="stat-label">Revenue collected</div>
+    <div class="stat-value" style="font-size:1.35rem">{{ revenue | pkr }}</div></div>
+  <div class="stat"><div class="stat-label">Outstanding</div>
+    <div class="stat-value" style="font-size:1.35rem">{{ outstanding | pkr }}</div></div>
+  <div class="stat"><div class="stat-label">Pipeline value</div>
+    <div class="stat-value" style="font-size:1.35rem">{{ pipeline_value | pkr }}</div></div>
+  <div class="stat"><div class="stat-label">Quote conversion</div>
+    <div class="stat-value">{{ conversion }}<span class="stat-unit">%</span></div></div>
+</div>
+
+<div class="grid g4" style="margin-bottom:1.5rem">
+  <div class="stat"><div class="stat-label">Customers</div><div class="stat-value">{{ customers }}</div></div>
+  <div class="stat"><div class="stat-label">Surveys pending</div><div class="stat-value">{{ surveys_pending }}</div></div>
+  <div class="stat"><div class="stat-label">Active installs</div><div class="stat-value">{{ active_projects }}</div></div>
+  <div class="stat"><div class="stat-label">Completed</div><div class="stat-value">{{ completed_projects }}</div></div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <div class="card-head">Projects by stage</div>
+    <div class="card-body">
+      {% set maxv = (by_project_status.values() | list | max) if by_project_status else 1 %}
+      {% for s, n in by_project_status.items() %}
+      <div style="display:flex;align-items:center;gap:1rem;margin-bottom:.6rem">
+        <div style="width:150px" class="small">{{ s.label }}</div>
+        <div style="flex:1;background:var(--hairline);border-radius:3px;height:20px;overflow:hidden">
+          <div style="width:{{ (n / maxv * 100) | round(1) }}%;height:100%;background:{% if s.value == 'completed' %}var(--leaf){% else %}var(--solar){% endif %}"></div></div>
+        <div class="fig" style="width:32px;text-align:right;font-weight:600">{{ n }}</div>
+      </div>
+      {% else %}<p class="small muted" style="margin:0">No projects yet.</p>{% endfor %}
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-head">Low stock</div>
+      <div class="card-body">
+        {% for p in low_stock %}
+        <div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px dashed var(--hairline)">
+          <span class="small">{{ p.name }}</span>
+          <span class="fig small" style="color:var(--flag);font-weight:600">{{ p.on_hand | round(0) | int }} {{ p.unit }}</span>
+        </div>
+        {% else %}<p class="small muted" style="margin:0">Everything is above its reorder level.</p>{% endfor %}
+        {% if low_stock %}<a href="{{ url_for('inventory.products', low=1) }}" class="btn btn-ghost btn-sm btn-block" style="margin-top:.75rem">Review stock</a>{% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">Warranties ending soon</div>
+      <div class="card-body">
+        {% for w in expiring %}
+        <div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px dashed var(--hairline)">
+          <span class="small">{{ w.component_name }}<div class="muted">{{ w.customer.full_name }}</div></span>
+          <span class="fig small">{{ w.expiry_date.strftime('%d %b %Y') }}</span>
+        </div>
+        {% else %}<p class="small muted" style="margin:0">Nothing expiring in the next 90 days.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top:1.5rem;display:flex;gap:.5rem;flex-wrap:wrap">
+  <a href="{{ url_for('admin.reports') }}" class="btn btn-night">Full reports</a>
+  <a href="{{ url_for('surveys.queue') }}" class="btn btn-ghost">Survey queue</a>
+  <a href="{{ url_for('quotations.listing') }}" class="btn btn-ghost">Quotations</a>
+  <a href="{{ url_for('installations.listing') }}" class="btn btn-ghost">Installations</a>
+  <a href="{{ url_for('payments.listing') }}" class="btn btn-ghost">Payments</a>
+  <a href="{{ url_for('inventory.products') }}" class="btn btn-ghost">Inventory</a>
+  <a href="{{ url_for('warranties.maintenance_queue') }}" class="btn btn-ghost">Support</a>
+</div>
+{% endblock %}

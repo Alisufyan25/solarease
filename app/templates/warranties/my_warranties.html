@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block crumb %}My warranties{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Cover</p><h1>My warranties</h1></div>
+{% if warranties %}
+<div class="grid g2">{% for w in warranties %}
+<div class="card"><div class="card-body">
+  <div style="display:flex;justify-content:space-between;align-items:start">
+    <h3 style="margin:0;font-size:.98rem">{{ w.component_name }}</h3>
+    {% if w.is_expired %}<span class="tag tag-flag">Expired</span>
+    {% elif w.days_remaining < 90 %}<span class="tag tag-solar">Ending soon</span>
+    {% else %}<span class="tag tag-leaf">Active</span>{% endif %}
+  </div>
+  <table class="tbl" style="margin-top:.5rem"><tbody>
+    <tr><td class="muted">Type</td><td>{{ w.warranty_type|title }}</td></tr>
+    <tr><td class="muted">Started</td><td class="num fig">{{ w.start_date.strftime('%d %b %Y') }}</td></tr>
+    <tr><td class="muted">Expires</td><td class="num fig">{{ w.expiry_date.strftime('%d %b %Y') }}</td></tr>
+    <tr><td class="muted">Remaining</td><td class="num fig">{{ w.days_remaining if w.days_remaining > 0 else 0 }} days</td></tr>
+  </tbody></table>
+  {% if not w.is_expired %}
+  <form method="post" action="{{ url_for('warranties.claim', warranty_id=w.id) }}" style="margin-top:.75rem">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input name="issue_description" class="input" placeholder="What's gone wrong?" style="margin-bottom:.5rem">
+    <button class="btn btn-ghost btn-sm">Make a claim</button>
+  </form>
+  {% endif %}
+</div></div>
+{% endfor %}</div>
+{% else %}
+<div class="card"><div class="empty"><h3>No warranties yet</h3>
+<p class="muted small">Warranties are registered when your installation is handed over.</p></div></div>
+{% endif %}
+{% endblock %}

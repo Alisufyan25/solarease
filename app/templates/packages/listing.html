@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Packages — SolarEase{% endblock %}
+{% block crumb %}Packages{% endblock %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">Catalogue</p>
+  <h1 style="margin-bottom:.25rem">Solar packages</h1>
+  <p class="muted" style="margin:0">Prices are estimates. The final figure comes from your survey.</p>
+</div>
+
+<form method="get" class="card" style="margin-bottom:1.5rem">
+  <div class="filters">
+    <div class="field">
+      <label class="label">System type</label>
+      <select name="system_type" class="select">
+        <option value="">All</option>
+        {% for st in system_types %}
+        <option value="{{ st.code.value }}" {% if filters.get('system_type') == st.code.value %}selected{% endif %}>{{ st.display_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label class="label">Property</label>
+      <select name="property_type" class="select">
+        <option value="">Any</option>
+        {% for pt in property_types %}
+        <option value="{{ pt.value }}" {% if filters.get('property_type') == pt.value %}selected{% endif %}>{{ pt.label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field" style="min-width:95px">
+      <label class="label">Min kW</label>
+      <input type="number" step="0.5" name="min_kw" value="{{ filters.get('min_kw','') }}" class="input num">
+    </div>
+    <div class="field" style="min-width:95px">
+      <label class="label">Max kW</label>
+      <input type="number" step="0.5" name="max_kw" value="{{ filters.get('max_kw','') }}" class="input num">
+    </div>
+    <div class="field">
+      <label class="label">Sort by</label>
+      <select name="sort" class="select">
+        <option value="capacity" {% if filters.get('sort')=='capacity' %}selected{% endif %}>Capacity</option>
+        <option value="price_low" {% if filters.get('sort')=='price_low' %}selected{% endif %}>Price, low first</option>
+        <option value="price_high" {% if filters.get('sort')=='price_high' %}selected{% endif %}>Price, high first</option>
+      </select>
+    </div>
+    <button class="btn btn-night">Apply</button>
+    <a href="{{ url_for('packages.listing') }}" class="btn btn-ghost">Clear</a>
+  </div>
+</form>
+
+{% if packages %}
+<div class="grid g3">
+  {% for p in packages %}
+  <article class="card pkg">
+    <div class="pkg-art">
+      <span class="pkg-sun"></span>
+      <span class="pkg-cap">{{ p.capacity_kw | round(0,'floor') | int }}<small>kW</small></span>
+    </div>
+    <div class="card-body" style="flex:1">
+      <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.6rem">
+        <span class="tag">{{ p.system_type.display_name }}</span>
+        {% if p.suitable_for %}<span class="tag">{{ p.suitable_for.label }}</span>{% endif %}
+      </div>
+      <h3 style="margin:0 0 .75rem;font-size:.98rem">{{ p.name }}</h3>
+      <ul class="pkg-spec">
+        <li><span>Panels</span><span class="fig">{{ p.panel_count or '—' }} × {{ p.panel_watts or '—' }}W</span></li>
+        <li><span>Inverter</span><span>{{ p.inverter_spec or '—' }}</span></li>
+        <li><span>Battery</span><span>{{ p.battery_spec or 'Not included' }}</span></li>
+        <li><span>Warranty</span><span class="fig">{{ p.warranty_years or '—' }} yrs</span></li>
+      </ul>
+    </div>
+    <div class="card-foot">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.6rem">
+        <span class="price">{{ p.estimated_price | pkr }}</span>
+        <span class="small muted fig">{{ p.price_per_kw | pkr }}/kW</span>
+      </div>
+      <a href="{{ url_for('packages.detail', package_id=p.id) }}" class="btn btn-night btn-sm btn-block">View details</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+
+{% if pagination.pages > 1 %}
+<div class="pager">
+  {% for n in pagination.iter_pages() %}
+    {% if n %}<a href="{{ url_for('packages.listing', page=n, **filters.to_dict()) }}" class="{% if n == pagination.page %}on{% endif %}">{{ n }}</a>
+    {% else %}<span>…</span>{% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="card"><div class="empty">
+  <h3>Nothing matches those filters</h3>
+  <p class="muted small">Widen the capacity range or clear the filters to see everything.</p>
+  <a href="{{ url_for('packages.listing') }}" class="btn btn-ghost">Clear filters</a>
+</div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% from "_macros.html" import array %}
+{% block title %}Your estimate — SolarEase{% endblock %}
+{% block crumb %}Estimate / {{ req.created_at.strftime('%d %b %Y') }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('customers.energy_requirement') }}" class="btn btn-ghost btn-sm">New estimate</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">Sizing result</p>
+  <h1 style="margin-bottom:.25rem">You need a {{ req.recommended_capacity_kw | round(0,'floor') | int }} kW system</h1>
+  <p class="muted" style="margin:0">
+    Based on {{ req.monthly_units_kwh }} units a month at {{ req.property.display_name }},
+    {{ req.property.address.city }}.
+  </p>
+</div>
+
+<div class="split">
+  <!-- SIGNATURE: the calculation descends so you watch it arrive -->
+  <div class="card">
+    <div class="card-head">How we got there</div>
+    <div class="card-body">
+      <div class="ladder">
+        <div class="rung">
+          <div class="rung-op">Your monthly bill</div>
+          <div class="ladder-value">{{ req.monthly_units_kwh }} <span class="muted small">kWh / month</span></div>
+        </div>
+        <div class="rung">
+          <div class="rung-op">÷ 30 days</div>
+          <div class="ladder-value">{{ req.daily_consumption_kwh }} <span class="muted small">kWh / day</span></div>
+          <div class="rung-note">What you use in a single day.</div>
+        </div>
+        <div class="rung">
+          <div class="rung-op">÷ {{ req.peak_sun_hours }} peak sun hours</div>
+          <div class="ladder-value">{{ req.required_capacity_kw }} <span class="muted small">kW</span></div>
+          <div class="rung-note">Panels only produce at full output for part of the day.</div>
+        </div>
+        <div class="rung">
+          <div class="rung-op">× {{ req.loss_factor }} system losses</div>
+          <div class="ladder-value">{{ req.adjusted_capacity_kw }} <span class="muted small">kW</span></div>
+          <div class="rung-note">Heat, wiring and inverter conversion cost you about 20%.</div>
+        </div>
+        <div class="rung">
+          <div class="rung-op">Rounded to a size we install</div>
+          <div class="ladder-value">{{ req.recommended_capacity_kw | round(0,'floor') | int }} kW</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="grid g2" style="margin-bottom:1rem">
+      <div class="stat accent">
+        <div class="stat-label">Panels</div>
+        <div class="stat-value">{{ req.estimated_panel_count }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Battery</div>
+        <div class="stat-value">{{ req.estimated_battery_kwh or 0 }}<span class="stat-unit">kWh</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Roof needed</div>
+        <div class="stat-value">{{ req.required_roof_area_sqft | round(0) | int }}<span class="stat-unit">ft²</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Connected load</div>
+        <div class="stat-value">{{ req.connected_load_watts or 0 }}<span class="stat-unit">W</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">Your array</div>
+      <div class="card-body">
+        {{ array(req.estimated_panel_count) }}
+        <p class="small muted" style="margin:.75rem 0 0">
+          {{ req.estimated_panel_count }} panels at 550W, laid out across roughly
+          {{ req.required_roof_area_sqft | round(0) | int }} sq ft.
+        </p>
+        {% if req.roof_area_sufficient is false %}
+        <div class="note note-flag" style="margin-top:1rem">
+          Your roof may be tight for this array. The site survey will confirm what fits.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if req.calculation_notes %}
+    <div class="card" style="margin-top:1rem">
+      <div class="card-head">Notes</div>
+      <div class="card-body">
+        {% for line in req.calculation_notes.split('\n') %}
+          {% if line.strip() %}<p class="small" style="margin:0 0 .5rem">{{ line }}</p>{% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<section style="margin-top:2.5rem">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1rem">
+    <div>
+      <p class="eyebrow">Matched to your size</p>
+      <h2 style="margin:0">Packages worth looking at</h2>
+    </div>
+    <a href="{{ url_for('packages.listing') }}" class="btn btn-ghost btn-sm">All packages</a>
+  </div>
+
+  {% if ranked %}
+  <div class="grid g4">
+    {% for score, p in ranked %}
+    <article class="card pkg">
+      <div class="pkg-art">
+        <span class="pkg-sun"></span>
+        <span class="pkg-cap">{{ p.capacity_kw | round(0,'floor') | int }}<small>kW</small></span>
+      </div>
+      <div class="card-body" style="flex:1">
+        {% if loop.first %}<span class="tag tag-solar">Closest match</span>{% endif %}
+        <h3 style="margin:.5rem 0 .4rem;font-size:.92rem">{{ p.name }}</h3>
+        <p class="small muted" style="margin:0">{{ p.system_type.display_name }}</p>
+      </div>
+      <div class="card-foot" style="display:flex;justify-content:space-between;align-items:center">
+        <span class="price" style="font-size:1rem">{{ p.estimated_price | pkr }}</span>
+        <a href="{{ url_for('packages.detail', package_id=p.id) }}" class="btn btn-ghost btn-sm">View</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card"><div class="empty">
+    <h3>No packages yet</h3>
+    <p class="muted small">An administrator needs to add packages before matches can be shown.</p>
+  </div></div>
+  {% endif %}
+</section>
+
+<div class="note" style="margin-top:2rem">
+  This is an estimate from the figures you entered. A site survey confirms the final design,
+  and the quotation follows from that.
+</div>
+{% endblock %}

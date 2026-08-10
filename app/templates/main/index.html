@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}SolarEase — size your solar system{% endblock %}
+
+{% block full_bleed %}
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <p class="eyebrow" style="color:var(--solar)">Solar sizing, surveys and installation</p>
+        <h1>Your bill already tells us what system you need.</h1>
+        <p>Enter the units from your last electricity bill. We work out the system size,
+           the panel count and the battery, then show you packages that match — before
+           anyone visits your roof.</p>
+        <div style="margin-top:1.75rem">
+          <a href="{{ url_for('auth.register') }}" class="btn btn-solar">Size my system</a>
+          <a href="{{ url_for('packages.listing') }}" class="btn btn-ghost" style="margin-left:.5rem;background:transparent;border-color:var(--dusk);color:var(--mist)">See packages</a>
+        </div>
+        <div class="ticks">
+          <div><div class="tick-v">5.0</div><div class="tick-l">Peak sun hours<br>used for Pakistan</div></div>
+          <div><div class="tick-v">20%</div><div class="tick-l">System loss<br>factored in</div></div>
+          <div><div class="tick-v">550W</div><div class="tick-l">Panel rating<br>we size against</div></div>
+        </div>
+      </div>
+
+      <div>
+        <!-- Sun path: the arc a roof sees in a day, which is where
+             "peak sun hours" comes from. -->
+        <svg class="sunpath" viewBox="0 0 400 300" role="img" aria-label="Daily sun path across a rooftop solar array">
+          <defs>
+            <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#F5A524" stop-opacity=".35"/>
+              <stop offset="100%" stop-color="#F5A524" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#2A3356"/>
+              <stop offset="100%" stop-color="#12172B"/>
+            </linearGradient>
+          </defs>
+
+          <path d="M30 210 A 170 150 0 0 1 370 210 L370 210 L30 210 Z" fill="url(#glow)"/>
+          <path d="M30 210 A 170 150 0 0 1 370 210" fill="none" stroke="#F5A524"
+                stroke-width="1.5" stroke-dasharray="4 5" opacity=".65"/>
+
+          {% for x, y, r in [(78,150,4),(140,102,5),(200,88,13),(260,102,5),(322,150,4)] %}
+          <circle cx="{{ x }}" cy="{{ y }}" r="{{ r }}" fill="#F5A524"
+                  opacity="{{ 1 if r == 13 else 0.5 }}"/>
+          {% endfor %}
+          <circle cx="200" cy="88" r="26" fill="#F5A524" opacity=".18"/>
+
+          <!-- roof -->
+          <path d="M60 250 L200 196 L340 250 Z" fill="#1C2340"/>
+          <g>
+            {% for i in range(4) %}
+              {% for j in range(3) %}
+              <rect x="{{ 128 + i*30 }}" y="{{ 208 + j*11 + i*0 }}" width="26" height="9"
+                    rx="1.5" fill="url(#panel)" stroke="#3A4570" stroke-width=".5"
+                    transform="skewX(-18) translate({{ 42 + j*7 }},0)"/>
+              {% endfor %}
+            {% endfor %}
+          </g>
+          <line x1="30" y1="250" x2="370" y2="250" stroke="#2A3356" stroke-width="1.5"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1.25rem">
+  <div>
+    <p class="eyebrow">Catalogue</p>
+    <h2 style="margin:0">Packages people start with</h2>
+  </div>
+  <a href="{{ url_for('packages.listing') }}" class="btn btn-ghost btn-sm">All packages</a>
+</div>
+
+<div class="grid g3">
+  {% for p in featured %}
+  <article class="card pkg">
+    <div class="pkg-art">
+      <span class="pkg-sun"></span>
+      <span class="pkg-cap">{{ p.capacity_kw | round(0, 'floor') | int }}<small>kW</small></span>
+    </div>
+    <div class="card-body" style="flex:1">
+      <span class="tag">{{ p.system_type.display_name }}</span>
+      <h3 style="margin:.6rem 0 .75rem">{{ p.name }}</h3>
+      <ul class="pkg-spec">
+        <li><span>Panels</span><span class="fig">{{ p.panel_count or '—' }} × {{ p.panel_watts or '—' }}W</span></li>
+        <li><span>Inverter</span><span>{{ p.inverter_spec or '—' }}</span></li>
+        <li><span>Battery</span><span>{{ p.battery_spec or 'Not included' }}</span></li>
+      </ul>
+    </div>
+    <div class="card-foot" style="display:flex;justify-content:space-between;align-items:center">
+      <span class="price">{{ p.estimated_price | pkr }}</span>
+      <a href="{{ url_for('packages.detail', package_id=p.id) }}" class="btn btn-night btn-sm">Details</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+
+<section style="margin-top:3.5rem">
+  <p class="eyebrow">How it works</p>
+  <h2>From your bill to a working system</h2>
+  <div class="grid g4" style="margin-top:1.25rem">
+    {% for step in [
+      ('Tell us your usage', 'Monthly units, roof area, and the appliances you run.'),
+      ('See your size', 'We size the array, count panels and work out battery capacity.'),
+      ('Book a survey', 'An engineer measures the roof and confirms what fits.'),
+      ('Track the install', 'Quotation, payment and every installation stage in one place.')
+    ] %}
+    <div class="card"><div class="card-body">
+      <div class="fig" style="color:var(--solar);font-weight:600">{{ '%02d' % loop.index }}</div>
+      <h3 style="margin:.4rem 0 .3rem;font-size:.95rem">{{ step[0] }}</h3>
+      <p class="small muted" style="margin:0">{{ step[1] }}</p>
+    </div></div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, select, check %}
+{% block crumb %}Catalogue / {{ 'New' if mode == 'create' else 'Edit' }}{% endblock %}
+{% block content %}
+<div style="max-width:760px">
+<div class="page-head">
+  <p class="eyebrow">Admin</p>
+  <h1>{{ 'New package' if mode == 'create' else 'Edit package' }}</h1>
+</div>
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="card" style="margin-bottom:1rem">
+    <div class="card-head">Basics</div>
+    <div class="card-body">
+      {{ field(form.name) }}
+      <div class="grid g3">{{ select(form.system_type_id) }}{{ field(form.capacity_kw) }}{{ select(form.suitable_for) }}</div>
+      {{ field(form.estimated_price) }}
+      {{ field(form.description) }}
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:1rem">
+    <div class="card-head">Equipment</div>
+    <div class="card-body">
+      <div class="grid g3">{{ field(form.panel_count) }}{{ field(form.panel_watts) }}{{ field(form.warranty_years) }}</div>
+      <div class="grid g2">{{ field(form.inverter_spec) }}{{ field(form.battery_spec) }}</div>
+      <div class="grid g4">
+        {{ check(form.structure_included) }}{{ check(form.cables_included) }}
+        {{ check(form.installation_included) }}{{ check(form.is_active) }}
+      </div>
+    </div>
+  </div>
+  {{ form.submit(class="btn btn-solar") }}
+  <a href="{{ url_for('packages.manage') }}" class="btn btn-ghost">Cancel</a>
+</form>
+</div>
+{% endblock %}

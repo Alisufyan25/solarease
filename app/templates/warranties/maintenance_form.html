@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block crumb %}Support / New request{% endblock %}
+{% block content %}
+<div style="max-width:620px">
+<div class="page-head"><p class="eyebrow">Support</p><h1>Request a service visit</h1>
+<p class="muted" style="margin:0">Tell us what's happening and we'll send a technician.</p></div>
+<form method="post"><div class="card"><div class="card-body">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><label class="label">What's wrong</label>
+    <select name="issue_type" class="select">
+      {% for t in issue_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+    </select></div>
+  {% if projects %}
+  <div class="field"><label class="label">Which installation</label>
+    <select name="project_id" class="select"><option value="">Not sure</option>
+      {% for p in projects %}<option value="{{ p.id }}">{{ p.project_code }} — {{ p.system_capacity_kw }} kW</option>{% endfor %}
+    </select></div>
+  {% endif %}
+  <div class="field"><label class="label">Priority</label>
+    <select name="priority" class="select">
+      <option value="normal">Normal</option><option value="high">Urgent — system is down</option>
+      <option value="low">Low — whenever suits</option></select></div>
+  <div class="field"><label class="label">Details</label>
+    <textarea name="description" class="input" rows="4" placeholder="When did it start? Any error codes on the inverter?"></textarea></div>
+  <button class="btn btn-solar">Submit request</button>
+</div></div></form>
+</div>
+{% endblock %}

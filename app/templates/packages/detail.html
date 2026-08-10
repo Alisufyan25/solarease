@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ package.name }} — SolarEase{% endblock %}
+{% block crumb %}Packages / {{ package.name }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('packages.listing') }}" class="small muted">&larr; All packages</a>
+<div class="page-head" style="margin-top:.75rem">
+  <span class="tag">{{ package.system_type.display_name }}</span>
+  <h1 style="margin:.5rem 0 .25rem">{{ package.name }}</h1>
+  <p class="muted" style="margin:0">{{ package.description or '' }}</p>
+</div>
+
+<div class="split">
+  <div class="card">
+    <div class="card-head">What's included</div>
+    <div class="card-body">
+      <table class="tbl"><tbody>
+        <tr><td class="muted">Capacity</td><td class="num fig" style="font-weight:600">{{ package.capacity_kw }} kW</td></tr>
+        <tr><td class="muted">Panels</td><td class="num fig">{{ package.panel_count or '—' }} × {{ package.panel_watts or '—' }} W</td></tr>
+        <tr><td class="muted">Inverter</td><td class="num">{{ package.inverter_spec or '—' }}</td></tr>
+        <tr><td class="muted">Battery</td><td class="num">{{ package.battery_spec or 'Not included' }}</td></tr>
+        <tr><td class="muted">Mounting structure</td><td class="num">{{ 'Included' if package.structure_included else 'Not included' }}</td></tr>
+        <tr><td class="muted">Cables</td><td class="num">{{ 'Included' if package.cables_included else 'Not included' }}</td></tr>
+        <tr><td class="muted">Installation</td><td class="num">{{ 'Included' if package.installation_included else 'Not included' }}</td></tr>
+        <tr><td class="muted">Warranty</td><td class="num fig">{{ package.warranty_years or '—' }} years</td></tr>
+        <tr><td class="muted">Suited to</td><td class="num">{{ package.suitable_for.label if package.suitable_for else 'Any property' }}</td></tr>
+      </tbody></table>
+      {% if package.items %}
+      <h3 style="margin:1.5rem 0 .5rem;font-size:.9rem">Bill of materials</h3>
+      <table class="tbl"><tbody>
+        {% for it in package.items %}
+        <tr><td>{{ it.item_name }}</td><td class="num fig">{{ it.quantity | round(0) | int }} {{ it.unit }}</td></tr>
+        {% endfor %}
+      </tbody></table>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="pkg-art" style="height:150px">
+        <span class="pkg-sun"></span>
+        <span class="pkg-cap" style="font-size:2.8rem">{{ package.capacity_kw | round(0,'floor') | int }}<small>kW</small></span>
+      </div>
+      <div class="card-body">
+        <div class="stat-label">Estimated price</div>
+        <div class="price" style="font-size:1.7rem">{{ package.estimated_price | pkr }}</div>
+        <p class="small muted fig" style="margin:.25rem 0 1.25rem">{{ package.price_per_kw | pkr }} per kW</p>
+        {% if current_user.is_authenticated and current_user.is_customer %}
+          <a href="{{ url_for('customers.energy_requirement') }}" class="btn btn-solar btn-block">Check if this fits me</a>
+        {% else %}
+          <a href="{{ url_for('auth.register') }}" class="btn btn-solar btn-block">Size my system first</a>
+        {% endif %}
+        <p class="hint" style="text-align:center">Final price is set after the site survey.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if similar %}
+<section style="margin-top:2.5rem">
+  <p class="eyebrow">Nearby sizes</p>
+  <h2>Similar packages</h2>
+  <div class="grid g3" style="margin-top:1rem">
+    {% for p in similar %}
+    <div class="card"><div class="card-body">
+      <h3 style="font-size:.92rem;margin:0 0 .25rem">{{ p.name }}</h3>
+      <p class="small muted fig" style="margin:0 0 .5rem">{{ p.capacity_kw }} kW</p>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="price" style="font-size:1rem">{{ p.estimated_price | pkr }}</span>
+        <a href="{{ url_for('packages.detail', package_id=p.id) }}" class="btn btn-ghost btn-sm">View</a>
+      </div>
+    </div></div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

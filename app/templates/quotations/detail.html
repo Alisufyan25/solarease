@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block crumb %}Quotation {{ q.quotation_number }}{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('quotations.pdf', quotation_id=q.id) }}" class="btn btn-ghost btn-sm">Download PDF</a>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="tag {% if q.status.value == 'approved' %}tag-leaf{% elif q.status.value == 'rejected' %}tag-flag{% elif q.status.value == 'sent' %}tag-solar{% endif %}">{{ q.status.label }}</span>
+  <h1 style="margin:.5rem 0 .25rem" class="fig">{{ q.quotation_number }}</h1>
+  <p class="muted small" style="margin:0">
+    {{ q.customer.full_name }} · {{ q.system_capacity_kw }} kW {{ q.system_type.label }}
+    · valid until {{ q.expiry_date.strftime('%d %b %Y') if q.expiry_date else '—' }}
+  </p>
+</div>
+
+<div class="split">
+  <div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-head">Line items</div>
+      <table class="tbl">
+        <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Amount</th>{% if q.is_editable and not current_user.is_customer %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+          {% for it in q.items %}
+          <tr>
+            <td>{{ it.item_name }}</td>
+            <td class="num fig">{{ it.quantity | round(0) | int }} {{ it.unit }}</td>
+            <td class="num fig">{{ it.unit_price | pkr }}</td>
+            <td class="num fig" style="font-weight:600">{{ it.line_total | pkr }}</td>
+            {% if q.is_editable and not current_user.is_customer %}
+            <td class="num"><form method="post" action="{{ url_for('quotations.delete_item', quotation_id=q.id, item_id=it.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-ghost btn-sm">Remove</button></form></td>
+            {% endif %}
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="muted small" style="padding:1.5rem;text-align:center">No items yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if q.is_editable and not current_user.is_customer %}
+      <div class="card-foot">
+        <form method="post" action="{{ url_for('quotations.add_item', quotation_id=q.id) }}">
+          {{ item_form.hidden_tag() }}
+          <div class="grid g4">
+            {{ field(item_form.item_name) }}{{ field(item_form.quantity) }}
+            {{ field(item_form.unit) }}{{ field(item_form.unit_price) }}
+          </div>
+          {{ item_form.submit(class="btn btn-night btn-sm") }}
+        </form>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-head">Comments</div>
+      <div class="card-body">
+        {% for c in q.comments %}
+          {% if not c.is_internal or not current_user.is_customer %}
+          <div style="padding:.5rem 0;border-bottom:1px dashed var(--hairline)">
+            <div class="small" style="font-weight:500">{{ c.user.full_name }}
+              {% if c.is_internal %}<span class="tag tag-flag">Internal</span>{% endif %}
+              <span class="muted fig" style="font-weight:400">{{ c.created_at.strftime('%d %b %H:%M') }}</span></div>
+            <div class="small">{{ c.comment }}</div>
+          </div>
+          {% endif %}
+        {% else %}<p class="small muted" style="margin-top:0">No comments yet.</p>{% endfor %}
+        <form method="post" action="{{ url_for('quotations.comment', quotation_id=q.id) }}" style="margin-top:.75rem">
+          {{ comment_form.hidden_tag() }}
+          {{ comment_form.comment(class="input", rows=2, placeholder="Ask a question or note something…") }}
+          <div style="margin-top:.5rem">
+            {{ comment_form.submit(class="btn btn-night btn-sm") }}
+            {% if not current_user.is_customer %}
+            <label class="check" style="display:inline-flex;margin-left:.75rem">
+              <input type="checkbox" name="internal" value="1"> Internal only</label>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-head">Totals</div>
+      <div class="card-body">
+        <table class="tbl"><tbody>
+          <tr><td class="muted">Equipment</td><td class="num fig">{{ q.equipment_cost | pkr }}</td></tr>
+          <tr><td class="muted">Installation</td><td class="num fig">{{ q.installation_charges | pkr }}</td></tr>
+          <tr><td class="muted">Transport</td><td class="num fig">{{ q.transportation_charges | pkr }}</td></tr>
+          <tr><td class="muted">Subtotal</td><td class="num fig">{{ q.subtotal | pkr }}</td></tr>
+          <tr><td class="muted">Tax</td><td class="num fig">{{ q.tax_amount | pkr }}</td></tr>
+          {% if q.discount_amount and q.discount_amount > 0 %}
+          <tr><td class="muted">Discount</td><td class="num fig">– {{ q.discount_amount | pkr }}</td></tr>{% endif %}
+        </tbody></table>
+        <div style="background:var(--solar-lt);padding:.75rem 1rem;border-radius:var(--r-sm);margin-top:.75rem;display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:600">Total</span>
+          <span class="price">{{ q.final_amount | pkr }}</span>
+        </div>
+      </div>
+    </div>
+
+    {% if not current_user.is_customer %}
+      {% if q.is_editable %}
+      <div class="card" style="margin-bottom:1rem"><div class="card-head">Charges</div><div class="card-body">
+        <form method="post" action="{{ url_for('quotations.update_charges', quotation_id=q.id) }}">
+          {{ charges_form.hidden_tag() }}
+          <div class="grid g2">{{ field(charges_form.installation_charges) }}{{ field(charges_form.transportation_charges) }}</div>
+          <div class="grid g2">{{ field(charges_form.tax_amount) }}{{ field(charges_form.discount_amount) }}</div>
+          {{ charges_form.submit(class="btn btn-ghost btn-block") }}
+        </form>
+      </div></div>
+      <form method="post" action="{{ url_for('quotations.send', quotation_id=q.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-solar btn-block">Send to customer</button>
+      </form>
+      {% endif %}
+    {% else %}
+      {% if q.status.value in ('sent', 'under_review') %}
+      <div class="card"><div class="card-head">Your decision</div><div class="card-body">
+        <form method="post" action="{{ url_for('quotations.approve', quotation_id=q.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-solar btn-block">Approve this quotation</button>
+        </form>
+        <p class="hint" style="text-align:center">Approving creates your contract, payment schedule and installation project.</p>
+        <form method="post" action="{{ url_for('quotations.request_changes', quotation_id=q.id) }}" style="margin-top:.75rem">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input name="reason" class="input" placeholder="What should change?" style="margin-bottom:.5rem">
+          <button class="btn btn-ghost btn-block">Ask for changes</button>
+        </form>
+        <form method="post" action="{{ url_for('quotations.reject', quotation_id=q.id) }}" style="margin-top:.5rem">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-ghost btn-block">Reject</button>
+        </form>
+      </div></div>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

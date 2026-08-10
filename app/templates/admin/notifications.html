@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block crumb %}Notifications{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Activity</p><h1>Notifications</h1></div>
+{% if notifications %}
+<div class="card"><div class="card-body">
+  {% for n in notifications %}
+  <div style="padding:.6rem 0;border-bottom:1px dashed var(--hairline)">
+    <div style="display:flex;justify-content:space-between">
+      <span style="font-weight:500;font-size:.9rem">{{ n.title }}</span>
+      <span class="small muted fig">{{ n.created_at.strftime('%d %b %H:%M') }}</span>
+    </div>
+    <div class="small muted">{{ n.message }}</div>
+  </div>
+  {% endfor %}
+</div></div>
+{% else %}
+<div class="card"><div class="empty"><h3>Nothing new</h3><p class="muted small">Activity on your projects appears here.</p></div></div>
+{% endif %}
+{% endblock %}

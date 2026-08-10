@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, select, check %}
+{% block crumb %}Surveys / Report{% endblock %}
+{% block content %}
+<div style="max-width:820px">
+<div class="page-head"><p class="eyebrow">Site inspection</p>
+<h1>Survey report</h1>
+<p class="muted" style="margin:0">{{ sr.customer.full_name }} — {{ sr.property.address.one_line }}</p></div>
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="card" style="margin-bottom:1rem"><div class="card-head">Roof</div><div class="card-body">
+    <div class="grid g3">{{ field(form.roof_length_ft) }}{{ field(form.roof_width_ft) }}{{ field(form.usable_area_sqft) }}</div>
+    <div class="grid g2">{{ select(form.roof_material) }}{{ select(form.roof_direction) }}</div>
+    {{ field(form.shading_conditions) }}
+  </div></div>
+  <div class="card" style="margin-bottom:1rem"><div class="card-head">Electrical</div><div class="card-body">
+    <div class="grid g2">{{ field(form.distance_roof_to_inverter_ft) }}{{ field(form.meter_type) }}</div>
+    {{ check(form.earthing_available) }}
+  </div></div>
+  <div class="card" style="margin-bottom:1rem"><div class="card-head">Recommendation</div><div class="card-body">
+    <div class="grid g2">{{ field(form.recommended_capacity_kw) }}{{ select(form.recommended_system_type) }}</div>
+    {{ field(form.required_structure_type) }}
+    <div class="grid g2">{{ field(form.safety_requirements) }}{{ field(form.installation_challenges) }}</div>
+    {{ field(form.engineer_notes) }}
+    {{ check(form.is_feasible) }}
+  </div></div>
+  {{ form.submit(class="btn btn-solar") }}
+  <a href="{{ url_for('surveys.detail', survey_id=sr.id) }}" class="btn btn-ghost">Cancel</a>
+</form>
+</div>
+{% endblock %}

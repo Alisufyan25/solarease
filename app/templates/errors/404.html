@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:520px;margin:3rem auto"><div class="empty">
+  <div class="fig" style="font-size:3rem;color:var(--solar);font-weight:600">404</div>
+  <h3>That page doesn't exist</h3>
+  <p class="muted small" style="max-width:38ch;margin:0 auto 1.25rem">Check the address, or head back to your dashboard.</p>
+  <a href="{{ url_for('main.index') }}" class="btn btn-solar">Back to start</a>
+</div></div>
+{% endblock %}

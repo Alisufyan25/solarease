@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, select %}
+{% block crumb %}Properties / {{ 'New' if mode == 'add' else 'Edit' }}{% endblock %}
+{% block content %}
+<div style="max-width:720px">
+<div class="page-head">
+  <p class="eyebrow">{{ 'Step one' if mode == 'add' else 'Edit' }}</p>
+  <h1>{{ 'Add a property' if mode == 'add' else 'Edit property' }}</h1>
+</div>
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="card" style="margin-bottom:1rem">
+    <div class="card-head">Where is it</div>
+    <div class="card-body">
+      {{ field(form.street) }}
+      <div class="grid g2">{{ field(form.area) }}{{ field(form.city) }}</div>
+      <div class="grid g2">{{ select(form.province) }}{{ field(form.postal_code) }}</div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:1rem">
+    <div class="card-head">The building</div>
+    <div class="card-body">
+      <div class="grid g2">{{ field(form.property_name) }}{{ select(form.property_type) }}</div>
+      <div class="grid g3">{{ field(form.number_of_floors) }}{{ field(form.roof_area_sqft) }}{{ select(form.roof_material) }}</div>
+      <p class="hint">Roof area is the total flat area. We'll work out how much the array needs.</p>
+    </div>
+  </div>
+  {{ form.submit(class="btn btn-solar") }}
+  <a href="{{ url_for('customers.properties') }}" class="btn btn-ghost">Cancel</a>
+</form>
+</div>
+{% endblock %}

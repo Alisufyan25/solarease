@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block crumb %}My payments{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Billing</p><h1>My payments</h1></div>
+{% if payments %}
+<div class="grid g2">{% for p in payments %}
+<div class="card"><div class="card-body">
+  <div style="display:flex;justify-content:space-between">
+    <span class="fig" style="font-weight:600">{{ p.payment_number }}</span>
+    <span class="tag {% if p.status.value == 'fully_paid' %}tag-leaf{% endif %}">{{ p.status.label }}</span>
+  </div>
+  <div class="price" style="margin:.5rem 0 .25rem">{{ p.total_amount | pkr }}</div>
+  <div class="small muted">Paid {{ p.amount_paid | pkr }} · Due {{ p.balance_due | pkr }}</div>
+  <div style="background:var(--hairline);border-radius:3px;height:6px;overflow:hidden;margin:.75rem 0">
+    <div style="width:{{ p.percent_paid }}%;height:100%;background:var(--leaf)"></div></div>
+  <a href="{{ url_for('payments.detail', payment_id=p.id) }}" class="btn btn-ghost btn-sm">Open</a>
+</div></div>
+{% endfor %}</div>
+{% else %}
+<div class="card"><div class="empty"><h3>Nothing to pay</h3>
+<p class="muted small">A schedule appears once you approve a quotation.</p></div></div>
+{% endif %}
+{% endblock %}

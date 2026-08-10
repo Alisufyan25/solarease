@@ -1,0 +1,24 @@
+{% macro field(f, cls="") %}
+<div class="field {{ cls }}">
+  {{ f.label(class="label") }}{% if f.flags.required %}<span class="req">*</span>{% endif %}
+  {{ f(class="input" + (" err" if f.errors else "")) }}
+  {% for e in f.errors %}<div class="err-msg">{{ e }}</div>{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro select(f, cls="") %}
+<div class="field {{ cls }}">
+  {{ f.label(class="label") }}{% if f.flags.required %}<span class="req">*</span>{% endif %}
+  {{ f(class="select" + (" err" if f.errors else "")) }}
+  {% for e in f.errors %}<div class="err-msg">{{ e }}</div>{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro check(f) %}
+<label class="check field">{{ f() }} {{ f.label.text }}</label>
+{% endmacro %}
+
+{# Panel array drawn from the real panel count #}
+{% macro array(n) %}
+<div class="array">{% for i in range([n or 0, 40]|min) %}<i></i>{% endfor %}</div>
+{% endmacro %}

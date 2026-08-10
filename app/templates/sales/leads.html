@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block crumb %}Sales / Leads{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Pipeline</p><h1>Leads</h1></div>
+
+<form method="get" class="card" style="margin-bottom:1.5rem">
+  <div class="filters">
+    <div class="field" style="min-width:240px">
+      <label class="label">Search</label>
+      <input type="text" name="q" value="{{ search }}" class="input" placeholder="Name, email, phone or company">
+    </div>
+    <div class="field">
+      <label class="label">Status</label>
+      <select name="status" class="select">
+        <option value="">All</option>
+        {% for s in statuses %}
+        <option value="{{ s.value }}" {% if current_status == s.value %}selected{% endif %}>{{ s.label }} ({{ counts.get(s, 0) }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <label class="check field"><input type="checkbox" name="mine" value="1" {% if mine_only %}checked{% endif %}> Only mine</label>
+    <button class="btn btn-night">Filter</button>
+  </div>
+</form>
+
+<div class="card"><table class="tbl">
+  <thead><tr><th>Customer</th><th>Contact</th><th class="num">Sized at</th><th>Status</th><th>Owner</th><th></th></tr></thead>
+  <tbody>
+    {% for c in leads %}
+    <tr>
+      <td>
+        <div style="font-weight:500">{{ c.full_name }}</div>
+        {% if c.company_name %}<div class="small muted">{{ c.company_name }}</div>{% endif %}
+      </td>
+      <td class="small"><div>{{ c.email }}</div><div class="muted fig">{{ c.phone or '—' }}</div></td>
+      <td class="num">
+        {% if c.latest_requirement and c.latest_requirement.recommended_capacity_kw %}
+          <span class="fig" style="font-weight:600">{{ c.latest_requirement.recommended_capacity_kw | round(0,'floor') | int }} kW</span>
+        {% else %}<span class="small muted">Not sized</span>{% endif %}
+      </td>
+      <td><span class="tag {% if c.lead_status.value == 'won' %}tag-leaf{% elif c.lead_status.value == 'lost' %}tag-flag{% elif c.lead_status.value == 'quoted' %}tag-solar{% endif %}">{{ c.lead_status.label }}</span></td>
+      <td class="small muted">{{ c.sales_rep.full_name if c.sales_rep else '—' }}</td>
+      <td class="num"><a href="{{ url_for('sales.lead_detail', customer_id=c.id) }}" class="btn btn-ghost btn-sm">Open</a></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6"><div class="empty"><h3>No leads match</h3>
+      <p class="muted small">Clear the filters to see the full pipeline.</p></div></td></tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+
+{% if pagination.pages > 1 %}
+<div class="pager">
+  {% for n in pagination.iter_pages() %}
+    {% if n %}<a href="{{ url_for('sales.leads', page=n, q=search, status=current_status) }}" class="{% if n == pagination.page %}on{% endif %}">{{ n }}</a>{% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

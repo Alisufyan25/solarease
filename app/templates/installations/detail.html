@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block crumb %}Installations / {{ p.project_code }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('installations.listing') }}" class="small muted">&larr; All projects</a>
+<div class="page-head" style="margin-top:.75rem">
+  <span class="tag {% if p.status.value == 'completed' %}tag-leaf{% endif %}">{{ p.status.label }}</span>
+  <h1 style="margin:.5rem 0 .25rem" class="fig">{{ p.project_code }}</h1>
+  <p class="muted small" style="margin:0">{{ p.customer.full_name }} · {{ p.property.address.one_line }}</p>
+</div>
+
+<div class="grid g4" style="margin-bottom:1.5rem">
+  <div class="stat accent"><div class="stat-label">Progress</div>
+    <div class="stat-value">{{ p.progress_percent }}<span class="stat-unit">%</span></div></div>
+  <div class="stat"><div class="stat-label">System</div>
+    <div class="stat-value">{{ p.system_capacity_kw | round(0,'floor') | int }}<span class="stat-unit">kW</span></div></div>
+  <div class="stat"><div class="stat-label">Checklist</div>
+    <div class="stat-value">{{ p.checklist_done }}<span class="stat-unit">/{{ p.checklist_total }}</span></div></div>
+  <div class="stat"><div class="stat-label">Crew</div>
+    <div class="stat-value">{{ p.crew | length }}</div></div>
+</div>
+
+<div class="split">
+  <div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-head">Installation checklist</div>
+      <div class="card-body">
+        {% for item in p.checklist %}
+        <form method="post" action="{{ url_for('installations.toggle_checklist', project_id=p.id, item_id=item.id) }}"
+              style="display:flex;align-items:center;gap:.6rem;padding:.35rem 0;border-bottom:1px dashed var(--hairline)">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" style="border:none;background:none;cursor:pointer;padding:0;font-size:1rem;color:{{ 'var(--leaf)' if item.is_checked else 'var(--mist)' }}">
+            {{ '☑' if item.is_checked else '☐' }}</button>
+          <span class="small" style="{{ 'text-decoration:line-through;color:var(--slate)' if item.is_checked else '' }}">{{ item.item_name }}</span>
+          {% if item.checked_at %}<span class="small muted fig" style="margin-left:auto">{{ item.checked_at.strftime('%d %b') }}</span>{% endif %}
+        </form>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-head">Equipment</div>
+      <table class="tbl">
+        <thead><tr><th>Product</th><th class="num">Needed</th><th class="num">Allocated</th><th>State</th></tr></thead>
+        <tbody>{% for e in p.equipment %}
+        <tr><td>{{ e.product.name }}</td>
+          <td class="num fig">{{ e.quantity_required | round(0) | int }}</td>
+          <td class="num fig">{{ e.quantity_allocated | round(0) | int }}</td>
+          <td>{% if e.is_reserved %}<span class="tag tag-leaf">Reserved</span>{% else %}<span class="tag">Pending</span>{% endif %}</td>
+        </tr>{% else %}
+        <tr><td colspan="4" class="muted small" style="text-align:center;padding:1.25rem">No equipment linked to products yet.</td></tr>
+        {% endfor %}</tbody>
+      </table>
+      {% if p.equipment and current_user.has_role(UserRole.INVENTORY_MANAGER, UserRole.ADMIN) %}
+      <div class="card-foot">
+        <form method="post" action="{{ url_for('installations.allocate', project_id=p.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-solar btn-sm">Reserve from stock</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-head">Progress log</div>
+      <div class="card-body">
+        {% for u in p.updates %}
+        <div style="padding:.6rem 0;border-bottom:1px dashed var(--hairline)">
+          <div style="display:flex;justify-content:space-between">
+            <span style="font-weight:500;font-size:.88rem">{{ u.title }}</span>
+            <span class="small muted fig">{{ u.created_at.strftime('%d %b %H:%M') }}</span>
+          </div>
+          {% if u.description %}<div class="small muted">{{ u.description }}</div>{% endif %}
+        </div>
+        {% endfor %}
+        <form method="post" action="{{ url_for('installations.add_update', project_id=p.id) }}" style="margin-top:.75rem">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input name="title" class="input" placeholder="Update title" style="margin-bottom:.5rem">
+          <textarea name="description" class="input" rows="2" placeholder="What happened on site?"></textarea>
+          <button class="btn btn-night btn-sm" style="margin-top:.5rem">Post update</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:1rem"><div class="card-head">Move stage</div><div class="card-body">
+      <form method="post" action="{{ url_for('installations.set_status', project_id=p.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="status" class="select" style="margin-bottom:.5rem">
+          {% for s in statuses %}<option value="{{ s.value }}" {% if p.status == s %}selected{% endif %}>{{ s.label }} ({{ s.percent }}%)</option>{% endfor %}
+        </select>
+        <input name="note" class="input" placeholder="Note for the customer" style="margin-bottom:.5rem">
+        <button class="btn btn-solar btn-block">Update stage</button>
+      </form>
+    </div></div>
+
+    <div class="card"><div class="card-head">Crew</div><div class="card-body">
+      {% for c in p.crew %}
+      <div style="padding:.35rem 0;border-bottom:1px dashed var(--hairline)">
+        <div class="small" style="font-weight:500">{{ c.staff.full_name }}</div>
+        <div class="small muted">{{ c.role_on_project }}</div>
+      </div>
+      {% else %}<p class="small muted" style="margin-top:0">Nobody assigned yet.</p>{% endfor %}
+      <form method="post" action="{{ url_for('installations.assign_crew', project_id=p.id) }}" style="margin-top:.75rem">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="staff_id" class="select" style="margin-bottom:.5rem">
+          {% for t in technicians %}<option value="{{ t.id }}">{{ t.full_name }} — {{ t.designation }}</option>{% endfor %}
+        </select>
+        <input name="role" class="input" placeholder="Role on this job" style="margin-bottom:.5rem">
+        <button class="btn btn-ghost btn-block">Add to crew</button>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

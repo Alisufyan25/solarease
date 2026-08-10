@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block crumb %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">{{ current_user.role.name.label }}</p><h1>{{ current_user.full_name }}</h1></div>
+<div class="card"><div class="empty">
+  <h3>Your module isn't wired up yet</h3>
+  <p class="muted small" style="max-width:44ch;margin:0 auto">
+    This role's screens are being built by another team member. Once their blueprint
+    is registered, this page forwards you straight to it.
+  </p>
+</div></div>
+{% endblock %}

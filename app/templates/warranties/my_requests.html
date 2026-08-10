@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block crumb %}My service requests{% endblock %}
+{% block topbar_actions %}<a href="{{ url_for('warranties.new_request') }}" class="btn btn-solar btn-sm">New request</a>{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Support</p><h1>My service requests</h1></div>
+{% if requests %}
+<div class="card"><table class="tbl">
+<thead><tr><th>Number</th><th>Issue</th><th>Raised</th><th>Technician</th><th>Status</th></tr></thead>
+<tbody>{% for m in requests %}
+<tr>
+  <td class="fig" style="font-weight:500">{{ m.request_number }}</td>
+  <td>{{ m.issue_type }}</td>
+  <td class="fig small">{{ m.created_at.strftime('%d %b %Y') }}</td>
+  <td class="small muted">{{ m.technician.full_name if m.technician else 'Not assigned' }}</td>
+  <td><span class="tag {% if m.status.value == 'resolved' %}tag-leaf{% endif %}">{{ m.status.label }}</span></td>
+</tr>{% endfor %}</tbody></table></div>
+{% else %}
+<div class="card"><div class="empty"><h3>No requests</h3>
+<p class="muted small">Raise one if your system needs attention.</p>
+<a href="{{ url_for('warranties.new_request') }}" class="btn btn-solar">New request</a></div></div>
+{% endif %}
+{% endblock %}

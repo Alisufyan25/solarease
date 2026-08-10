@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, select %}
+{% block crumb %}Quotations / New{% endblock %}
+{% block content %}
+<div style="max-width:680px">
+<div class="page-head"><p class="eyebrow">New quotation</p><h1>{{ customer.full_name }}</h1></div>
+{% if report %}
+<div class="note note-leaf" style="margin-bottom:1rem">
+  Pre-filled from the survey: engineer recommended <strong>{{ report.recommended_capacity_kw }} kW</strong>
+  on {{ report.usable_area_sqft }} sq ft of usable roof.
+</div>
+{% elif latest %}
+<div class="note" style="margin-bottom:1rem">
+  No survey report yet. Pre-filled from the customer's own estimate of
+  <strong>{{ latest.recommended_capacity_kw }} kW</strong> — confirm before sending.
+</div>
+{% endif %}
+<form method="post" novalidate><div class="card"><div class="card-body">
+  {{ form.hidden_tag() }}
+  {{ select(form.property_id) }}
+  {{ select(form.package_id) }}
+  <p class="hint" style="margin-top:-.5rem">Choosing a package copies its bill of materials into the quotation as editable line items.</p>
+  <div class="grid g3">{{ field(form.system_capacity_kw) }}{{ select(form.system_type) }}{{ field(form.validity_days) }}</div>
+  {{ form.submit(class="btn btn-solar") }}
+  <a href="{{ url_for('sales.lead_detail', customer_id=customer.id) }}" class="btn btn-ghost">Cancel</a>
+</div></div></form>
+</div>
+{% endblock %}

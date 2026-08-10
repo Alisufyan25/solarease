@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block crumb %}My installation{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">{{ p.project_code }}</p>
+<h1 style="margin-bottom:.25rem">Your installation</h1>
+<p class="muted" style="margin:0">{{ p.system_capacity_kw }} kW {{ p.system_type.label }} at {{ p.property.address.city }}</p></div>
+
+<div class="card" style="margin-bottom:1.5rem"><div class="card-body">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.5rem">
+    <span class="stat-label">Overall progress</span>
+    <span class="fig" style="font-size:1.5rem;font-weight:600;color:var(--solar-dk)">{{ p.progress_percent }}%</span>
+  </div>
+  <div style="background:var(--hairline);border-radius:4px;height:10px;overflow:hidden">
+    <div style="width:{{ p.progress_percent }}%;height:100%;background:linear-gradient(90deg,var(--solar-dk),var(--solar))"></div>
+  </div>
+  <p class="small muted" style="margin:.75rem 0 0">
+    Currently at <strong>{{ p.status.label }}</strong>.
+    {% if p.expected_completion_date %}Expected complete by {{ p.expected_completion_date.strftime('%d %b %Y') }}.{% endif %}
+  </p>
+</div></div>
+
+<div class="split">
+  <div class="card"><div class="card-head">What's happened so far</div><div class="card-body">
+    <div class="ladder">
+      {% for u in p.updates %}
+      <div class="rung">
+        <div class="rung-op">{{ u.created_at.strftime('%d %b %Y · %H:%M') }}</div>
+        <div style="font-weight:600;font-size:.95rem">{{ u.title }}</div>
+        {% if u.description %}<div class="rung-note">{{ u.description }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div></div>
+
+  <div>
+    <div class="card" style="margin-bottom:1rem"><div class="card-head">Work completed</div><div class="card-body">
+      <div class="stat-label">Checklist</div>
+      <div class="stat-value" style="margin-bottom:.75rem">{{ p.checklist_done }}<span class="stat-unit">of {{ p.checklist_total }}</span></div>
+      {% for item in p.checklist %}
+      <div class="small" style="padding:.2rem 0;color:{{ 'var(--night)' if item.is_checked else 'var(--mist)' }}">
+        {{ '✓' if item.is_checked else '○' }} {{ item.item_name }}
+      </div>
+      {% endfor %}
+    </div></div>
+    <div class="card"><div class="card-head">Your team</div><div class="card-body">
+      {% for c in p.crew %}<div class="small" style="padding:.25rem 0">{{ c.staff.full_name }} — <span class="muted">{{ c.role_on_project }}</span></div>
+      {% else %}<p class="small muted" style="margin:0">Your crew will be assigned before installation starts.</p>{% endfor %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

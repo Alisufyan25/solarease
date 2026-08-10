@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block crumb %}Payment {{ p.payment_number }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="tag {% if p.status.value == 'fully_paid' %}tag-leaf{% elif p.status.value == 'verification_required' %}tag-solar{% endif %}">{{ p.status.label }}</span>
+  <h1 style="margin:.5rem 0 .25rem" class="fig">{{ p.payment_number }}</h1>
+  <p class="muted small" style="margin:0">{{ p.customer.full_name }}{% if p.contract %} · Contract {{ p.contract.contract_number }}{% endif %}</p>
+</div>
+
+<div class="grid g3" style="margin-bottom:1.5rem">
+  <div class="stat"><div class="stat-label">Total</div><div class="stat-value" style="font-size:1.4rem">{{ p.total_amount | pkr }}</div></div>
+  <div class="stat accent"><div class="stat-label">Paid</div><div class="stat-value" style="font-size:1.4rem">{{ p.amount_paid | pkr }}</div></div>
+  <div class="stat"><div class="stat-label">Balance</div><div class="stat-value" style="font-size:1.4rem">{{ p.balance_due | pkr }}</div></div>
+</div>
+
+<div class="card" style="margin-bottom:1rem"><div class="card-body">
+  <div style="background:var(--hairline);border-radius:4px;height:10px;overflow:hidden">
+    <div style="width:{{ p.percent_paid }}%;height:100%;background:var(--leaf)"></div></div>
+  <p class="small muted fig" style="margin:.5rem 0 0">{{ p.percent_paid }}% collected</p>
+</div></div>
+
+<div class="card"><div class="card-head">Instalments</div>
+<table class="tbl">
+<thead><tr><th>Instalment</th><th class="num">Due</th><th class="num">Paid</th><th>Due date</th><th>State</th><th></th></tr></thead>
+<tbody>{% for i in p.installments %}
+<tr>
+  <td style="font-weight:500">{{ i.label }}</td>
+  <td class="num fig">{{ i.due_amount | pkr }}</td>
+  <td class="num fig">{{ i.paid_amount | pkr }}</td>
+  <td class="fig small">{{ i.due_date.strftime('%d %b %Y') if i.due_date else '—' }}</td>
+  <td>{% if i.is_verified %}<span class="tag tag-leaf">Verified</span>
+      {% elif i.paid_amount and i.paid_amount > 0 %}<span class="tag tag-solar">Awaiting check</span>
+      {% else %}<span class="tag">Unpaid</span>{% endif %}</td>
+  <td class="num">
+    {% if current_user.has_role(UserRole.FINANCE_OFFICER, UserRole.ADMIN) and not i.is_verified and i.paid_amount and i.paid_amount > 0 %}
+      <form method="post" action="{{ url_for('payments.verify', inst_id=i.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-solar btn-sm">Verify</button></form>
+    {% endif %}
+  </td>
+</tr>
+{% if current_user.is_customer and not i.is_verified and (not i.paid_amount or i.paid_amount == 0) %}
+<tr><td colspan="6" style="background:var(--paper)">
+  <form method="post" action="{{ url_for('payments.record', inst_id=i.id) }}" style="display:flex;gap:.5rem;align-items:end;flex-wrap:wrap">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field" style="margin:0"><label class="label">Amount paid</label>
+      <input name="paid_amount" type="number" step="0.01" class="input num" value="{{ i.due_amount }}"></div>
+    <div class="field" style="margin:0"><label class="label">Method</label>
+      <select name="method" class="select">{% for m in methods %}<option value="{{ m.value }}">{{ m.label }}</option>{% endfor %}</select></div>
+    <div class="field" style="margin:0"><label class="label">Reference</label>
+      <input name="transaction_ref" class="input" placeholder="Bank ref"></div>
+    <button class="btn btn-night btn-sm">I've paid this</button>
+  </form>
+</td></tr>
+{% endif %}
+{% endfor %}</tbody></table></div>
+
+<div class="note" style="margin-top:1rem">
+  Payments only count once finance verifies them — recording a payment here tells us to go and check.
+</div>
+{% endblock %}

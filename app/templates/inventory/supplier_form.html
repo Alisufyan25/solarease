@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block crumb %}Inventory / New supplier{% endblock %}
+{% block content %}
+<div style="max-width:620px">
+<div class="page-head"><p class="eyebrow">Supply chain</p><h1>New supplier</h1></div>
+<form method="post" novalidate><div class="card"><div class="card-body">
+  {{ form.hidden_tag() }}
+  {{ field(form.name) }}
+  <div class="grid g2">{{ field(form.contact_person) }}{{ field(form.phone) }}</div>
+  <div class="grid g2">{{ field(form.email) }}{{ field(form.city) }}</div>
+  {{ field(form.address) }}
+  {{ field(form.warranty_terms) }}
+  {{ form.submit(class="btn btn-solar") }}
+  <a href="{{ url_for('inventory.suppliers') }}" class="btn btn-ghost">Cancel</a>
+</div></div></form>
+</div>
+{% endblock %}

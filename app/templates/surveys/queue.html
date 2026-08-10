@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block crumb %}Surveys{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Field work</p><h1>Survey queue</h1></div>
+<form method="get" class="card" style="margin-bottom:1.5rem"><div class="filters">
+  <div class="field"><label class="label">Status</label>
+    <select name="status" class="select"><option value="">All</option>
+    {% for s in statuses %}<option value="{{ s.value }}" {% if current_status == s.value %}selected{% endif %}>{{ s.label }}</option>{% endfor %}
+    </select></div>
+  <button class="btn btn-night">Filter</button>
+</div></form>
+<div class="card"><table class="tbl">
+<thead><tr><th>Customer</th><th>Property</th><th>Wanted</th><th>Scheduled</th><th>Engineer</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for s in surveys %}
+<tr>
+  <td style="font-weight:500">{{ s.customer.full_name }}</td>
+  <td class="small">{{ s.property.display_name }}<div class="muted">{{ s.property.address.city }}</div></td>
+  <td class="fig small">{{ s.preferred_date.strftime('%d %b') }}<div class="muted">{{ s.preferred_time_slot or '' }}</div></td>
+  <td class="fig small">{{ s.scheduled_date.strftime('%d %b %Y') if s.scheduled_date else '—' }}</td>
+  <td class="small muted">{{ s.engineer.full_name if s.engineer else '—' }}</td>
+  <td><span class="tag {% if s.status.value == 'report_submitted' %}tag-leaf{% endif %}">{{ s.status.label }}</span></td>
+  <td class="num"><a href="{{ url_for('surveys.detail', survey_id=s.id) }}" class="btn btn-ghost btn-sm">Open</a></td>
+</tr>{% else %}
+<tr><td colspan="7"><div class="empty"><h3>Nothing in the queue</h3><p class="muted small">Survey requests appear here as customers book them.</p></div></td></tr>
+{% endfor %}</tbody></table></div>
+{% endblock %}

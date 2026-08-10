@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, select %}
+{% block crumb %}Survey / Request{% endblock %}
+{% block content %}
+<div style="max-width:640px">
+<div class="page-head"><p class="eyebrow">Next step</p><h1>Book a site survey</h1>
+<p class="muted" style="margin:0">An engineer measures your roof and confirms what actually fits.</p></div>
+<form method="post" novalidate><div class="card"><div class="card-body">
+  {{ form.hidden_tag() }}
+  {{ select(form.property_id) }}
+  <div class="grid g2">{{ field(form.preferred_date) }}{{ select(form.preferred_time_slot) }}</div>
+  <div class="grid g2">{{ field(form.contact_person) }}{{ field(form.contact_phone) }}</div>
+  {{ field(form.special_instructions) }}
+  {{ form.submit(class="btn btn-solar") }}
+</div></div></form>
+</div>
+{% endblock %}

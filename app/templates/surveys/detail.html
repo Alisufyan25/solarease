@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, select %}
+{% block crumb %}Surveys / {{ sr.customer.full_name }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('surveys.queue') }}" class="small muted">&larr; Survey queue</a>
+<div class="page-head" style="margin-top:.75rem">
+  <span class="tag">{{ sr.status.label }}</span>
+  <h1 style="margin:.5rem 0 .25rem">{{ sr.customer.full_name }}</h1>
+  <p class="muted small" style="margin:0">{{ sr.property.address.one_line }}</p>
+</div>
+
+<div class="split">
+  <div>
+    <div class="card" style="margin-bottom:1rem"><div class="card-head">Request</div><div class="card-body">
+      <table class="tbl"><tbody>
+        <tr><td class="muted">Property</td><td>{{ sr.property.display_name }} ({{ sr.property.property_type.label }})</td></tr>
+        <tr><td class="muted">Preferred</td><td class="fig">{{ sr.preferred_date.strftime('%d %b %Y') }} · {{ sr.preferred_time_slot or '—' }}</td></tr>
+        <tr><td class="muted">Contact</td><td>{{ sr.contact_person or sr.customer.full_name }} · <span class="fig">{{ sr.contact_phone or sr.customer.phone }}</span></td></tr>
+        <tr><td class="muted">Roof area on file</td><td class="fig">{{ sr.property.roof_area_sqft or '—' }} ft²</td></tr>
+        {% if sr.energy_requirement %}
+        <tr><td class="muted">Customer's own estimate</td><td class="fig">{{ sr.energy_requirement.recommended_capacity_kw }} kW · {{ sr.energy_requirement.estimated_panel_count }} panels</td></tr>
+        {% endif %}
+      </tbody></table>
+      {% if sr.special_instructions %}<div class="note" style="margin-top:1rem">{{ sr.special_instructions }}</div>{% endif %}
+    </div></div>
+
+    {% if sr.report %}
+    <div class="card"><div class="card-head">Engineer's report</div><div class="card-body">
+      <div class="grid g3" style="margin-bottom:1rem">
+        <div class="stat accent"><div class="stat-label">Recommended</div>
+          <div class="stat-value">{{ sr.report.recommended_capacity_kw | round(0,'floor') | int }}<span class="stat-unit">kW</span></div></div>
+        <div class="stat"><div class="stat-label">Usable area</div>
+          <div class="stat-value">{{ sr.report.usable_area_sqft | round(0) | int }}<span class="stat-unit">ft²</span></div></div>
+        <div class="stat"><div class="stat-label">Feasible</div>
+          <div class="stat-value" style="font-size:1.2rem;padding-top:.4rem">{{ 'Yes' if sr.report.is_feasible else 'No' }}</div></div>
+      </div>
+      <table class="tbl"><tbody>
+        <tr><td class="muted">System type</td><td>{{ sr.report.recommended_system_type.label if sr.report.recommended_system_type else '—' }}</td></tr>
+        <tr><td class="muted">Roof</td><td>{{ sr.report.roof_material }} facing {{ sr.report.roof_direction }}</td></tr>
+        <tr><td class="muted">Shading</td><td>{{ sr.report.shading_conditions or 'None noted' }}</td></tr>
+        <tr><td class="muted">Structure</td><td>{{ sr.report.required_structure_type or '—' }}</td></tr>
+        <tr><td class="muted">Earthing</td><td>{{ 'Available' if sr.report.earthing_available else 'Needs installing' }}</td></tr>
+        <tr><td class="muted">Challenges</td><td>{{ sr.report.installation_challenges or 'None' }}</td></tr>
+      </tbody></table>
+      {% if sr.report.engineer_notes %}<div class="note" style="margin-top:1rem">{{ sr.report.engineer_notes }}</div>{% endif %}
+      <a href="{{ url_for('quotations.create', customer_id=sr.customer_id) }}" class="btn btn-solar" style="margin-top:1rem">Raise quotation</a>
+    </div></div>
+    {% elif sr.can_report and current_user.has_role(UserRole.ENGINEER, UserRole.ADMIN) %}
+    <div class="card"><div class="empty">
+      <h3>No report yet</h3><p class="muted small">File the survey report once you've measured the site.</p>
+      <a href="{{ url_for('surveys.submit_report', survey_id=sr.id) }}" class="btn btn-solar">File report</a>
+    </div></div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:1rem"><div class="card-head">Assign engineer</div><div class="card-body">
+      <form method="post" action="{{ url_for('surveys.assign', survey_id=sr.id) }}">
+        {{ form.hidden_tag() }}
+        {{ select(form.engineer_id) }}
+        {{ field(form.scheduled_date) }}
+        {{ field(form.scheduled_time) }}
+        {{ form.submit(class="btn btn-solar btn-block") }}
+      </form>
+    </div></div>
+    <div class="card"><div class="card-head">Status</div><div class="card-body">
+      <form method="post" action="{{ url_for('surveys.set_status', survey_id=sr.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="status" class="select" style="margin-bottom:.75rem">
+          {% for s in [SurveyStatusEnum.REQUESTED, SurveyStatusEnum.SCHEDULED, SurveyStatusEnum.IN_PROGRESS, SurveyStatusEnum.COMPLETED, SurveyStatusEnum.CANCELLED] %}
+          <option value="{{ s.value }}" {% if sr.status == s %}selected{% endif %}>{{ s.label }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-ghost btn-block">Update status</button>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

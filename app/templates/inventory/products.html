@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block crumb %}Inventory{% endblock %}
+{% block topbar_actions %}<a href="{{ url_for('inventory.create_product') }}" class="btn btn-solar btn-sm">New product</a>{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Stock</p><h1>Products</h1></div>
+<div class="grid g3" style="margin-bottom:1.5rem">
+  <div class="stat accent"><div class="stat-label">Stock value</div><div class="stat-value" style="font-size:1.4rem">{{ stock_value | pkr }}</div></div>
+  <div class="stat"><div class="stat-label">Products</div><div class="stat-value">{{ products | length }}</div></div>
+  <div class="stat"><div class="stat-label">Below reorder</div><div class="stat-value" style="color:{{ 'var(--flag)' if low_count else 'inherit' }}">{{ low_count }}</div></div>
+</div>
+<form method="get" class="card" style="margin-bottom:1.5rem"><div class="filters">
+  <div class="field" style="min-width:220px"><label class="label">Search</label>
+    <input name="q" value="{{ search }}" class="input" placeholder="Product name"></div>
+  <div class="field"><label class="label">Category</label>
+    <select name="category" class="select"><option value="">All</option>
+    {% for c in categories %}<option value="{{ c.id }}" {% if current_cat == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <label class="check field"><input type="checkbox" name="low" value="1" {% if request.args.get('low') == '1' %}checked{% endif %}> Low stock only</label>
+  <button class="btn btn-night">Filter</button>
+  <a href="{{ url_for('inventory.suppliers') }}" class="btn btn-ghost">Suppliers</a>
+</div></form>
+<div class="card"><table class="tbl">
+<thead><tr><th>Product</th><th>Category</th><th class="num">On hand</th><th class="num">Reorder at</th><th class="num">Cost</th><th class="num">Sell</th><th></th></tr></thead>
+<tbody>{% for p in products %}
+<tr>
+  <td><div style="font-weight:500">{{ p.name }}</div>
+    <div class="small muted">{{ p.brand or '' }} {{ p.model or '' }}</div></td>
+  <td class="small muted">{{ p.category.name }}</td>
+  <td class="num fig" style="font-weight:600;color:{{ 'var(--flag)' if p.is_low else 'inherit' }}">{{ p.on_hand | round(0) | int }} {{ p.unit }}</td>
+  <td class="num fig small muted">{{ p.stock.minimum_stock_level | round(0) | int if p.stock else 0 }}</td>
+  <td class="num fig">{{ p.purchase_price | pkr }}</td>
+  <td class="num fig">{{ p.selling_price | pkr }}</td>
+  <td class="num"><a href="{{ url_for('inventory.product_detail', product_id=p.id) }}" class="btn btn-ghost btn-sm">Open</a></td>
+</tr>{% else %}
+<tr><td colspan="7"><div class="empty"><h3>No products</h3>
+<p class="muted small">Add products so quotations and installations can draw on real stock.</p>
+<a href="{{ url_for('inventory.create_product') }}" class="btn btn-solar">New product</a></div></td></tr>
+{% endfor %}</tbody></table></div>
+{% endblock %}

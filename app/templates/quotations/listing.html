@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block crumb %}Quotations{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Sales</p><h1>Quotations</h1></div>
+<form method="get" class="card" style="margin-bottom:1.5rem"><div class="filters">
+  <div class="field"><label class="label">Status</label>
+  <select name="status" class="select"><option value="">All</option>
+  {% for s in statuses %}<option value="{{ s.value }}" {% if current_status == s.value %}selected{% endif %}>{{ s.label }}</option>{% endfor %}
+  </select></div><button class="btn btn-night">Filter</button>
+</div></form>
+<div class="card"><table class="tbl">
+<thead><tr><th>Number</th><th>Customer</th><th class="num">System</th><th class="num">Amount</th><th>Status</th><th>Expires</th><th></th></tr></thead>
+<tbody>{% for q in quotations %}
+<tr>
+  <td class="fig" style="font-weight:500">{{ q.quotation_number }}</td>
+  <td>{{ q.customer.full_name }}</td>
+  <td class="num fig">{{ q.system_capacity_kw }} kW</td>
+  <td class="num fig" style="font-weight:600">{{ q.final_amount | pkr }}</td>
+  <td><span class="tag {% if q.status.value == 'approved' %}tag-leaf{% elif q.status.value == 'rejected' %}tag-flag{% elif q.status.value == 'sent' %}tag-solar{% endif %}">{{ q.status.label }}</span></td>
+  <td class="fig small muted">{{ q.expiry_date.strftime('%d %b') if q.expiry_date else '—' }}</td>
+  <td class="num"><a href="{{ url_for('quotations.detail', quotation_id=q.id) }}" class="btn btn-ghost btn-sm">Open</a></td>
+</tr>{% else %}
+<tr><td colspan="7"><div class="empty"><h3>No quotations</h3><p class="muted small">Raise one from a lead once their survey is done.</p></div></td></tr>
+{% endfor %}</tbody></table></div>
+{% endblock %}

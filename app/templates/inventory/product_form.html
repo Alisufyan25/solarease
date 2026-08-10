@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, select %}
+{% block crumb %}Inventory / New product{% endblock %}
+{% block content %}
+<div style="max-width:760px">
+<div class="page-head"><p class="eyebrow">Stock</p><h1>New product</h1></div>
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="card" style="margin-bottom:1rem"><div class="card-head">Identity</div><div class="card-body">
+    {{ field(form.name) }}
+    <div class="grid g2">{{ select(form.category_id) }}{{ select(form.supplier_id) }}</div>
+    <div class="grid g3">{{ field(form.brand) }}{{ field(form.model) }}{{ field(form.sku) }}</div>
+    {{ field(form.specification) }}
+  </div></div>
+  <div class="card" style="margin-bottom:1rem"><div class="card-head">Commercial</div><div class="card-body">
+    <div class="grid g3">{{ field(form.purchase_price) }}{{ field(form.selling_price) }}{{ field(form.warranty_months) }}</div>
+    <div class="grid g3">{{ field(form.wattage) }}{{ field(form.unit) }}{{ field(form.minimum_stock_level) }}</div>
+  </div></div>
+  {{ form.submit(class="btn btn-solar") }}
+  <a href="{{ url_for('inventory.products') }}" class="btn btn-ghost">Cancel</a>
+</form>
+</div>
+{% endblock %}

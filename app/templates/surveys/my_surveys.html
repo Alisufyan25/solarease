@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block crumb %}My surveys{% endblock %}
+{% block topbar_actions %}<a href="{{ url_for('surveys.request_survey') }}" class="btn btn-solar btn-sm">Request survey</a>{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Site visits</p><h1>My surveys</h1></div>
+{% if surveys %}
+<div class="card"><table class="tbl">
+<thead><tr><th>Requested</th><th>Property</th><th>Visit date</th><th>Engineer</th><th>Status</th></tr></thead>
+<tbody>{% for s in surveys %}
+<tr>
+  <td class="fig">{{ s.created_at.strftime('%d %b %Y') }}</td>
+  <td>{{ s.property.display_name }}</td>
+  <td class="fig">{{ s.scheduled_date.strftime('%d %b %Y') if s.scheduled_date else s.preferred_date.strftime('%d %b') ~ ' (requested)' }}</td>
+  <td class="small muted">{{ s.engineer.full_name if s.engineer else 'Not assigned' }}</td>
+  <td><span class="tag {% if s.status.value == 'report_submitted' %}tag-leaf{% elif s.status.value == 'cancelled' %}tag-flag{% endif %}">{{ s.status.label }}</span></td>
+</tr>{% endfor %}</tbody></table></div>
+{% else %}
+<div class="card"><div class="empty"><h3>No surveys yet</h3>
+<p class="muted small">Book one and an engineer will confirm what your roof can take.</p>
+<a href="{{ url_for('surveys.request_survey') }}" class="btn btn-solar">Request a survey</a></div></div>
+{% endif %}
+{% endblock %}

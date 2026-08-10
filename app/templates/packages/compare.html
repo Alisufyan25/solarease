@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block crumb %}Compare{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Side by side</p><h1>Compare packages</h1></div>
+
+<form method="get" class="card" style="margin-bottom:1.5rem"><div class="card-body">
+  <p class="small muted" style="margin-top:0">Choose up to three.</p>
+  <div class="grid g3">
+    {% for i in range(3) %}
+    <select name="ids" class="select">
+      <option value="">— Select —</option>
+      {% for p in all_packages %}
+      <option value="{{ p.id }}" {% if packages|length > i and packages[i].id == p.id %}selected{% endif %}>{{ p.name }} ({{ p.capacity_kw }} kW)</option>
+      {% endfor %}
+    </select>
+    {% endfor %}
+  </div>
+  <button class="btn btn-night" style="margin-top:1rem">Compare</button>
+</div></form>
+
+{% if packages %}
+<div class="card"><table class="tbl">
+  <thead><tr><th style="width:180px">Feature</th>{% for p in packages %}<th>{{ p.name }}</th>{% endfor %}</tr></thead>
+  <tbody>
+    <tr><td class="muted">Capacity</td>{% for p in packages %}<td class="fig" style="font-weight:600">{{ p.capacity_kw }} kW</td>{% endfor %}</tr>
+    <tr><td class="muted">System type</td>{% for p in packages %}<td>{{ p.system_type.display_name }}</td>{% endfor %}</tr>
+    <tr><td class="muted">Panels</td>{% for p in packages %}<td class="fig">{{ p.panel_count or '—' }} × {{ p.panel_watts or '—' }}W</td>{% endfor %}</tr>
+    <tr><td class="muted">Inverter</td>{% for p in packages %}<td>{{ p.inverter_spec or '—' }}</td>{% endfor %}</tr>
+    <tr><td class="muted">Battery</td>{% for p in packages %}<td>{{ p.battery_spec or 'Not included' }}</td>{% endfor %}</tr>
+    <tr><td class="muted">Structure</td>{% for p in packages %}<td>{{ 'Yes' if p.structure_included else 'No' }}</td>{% endfor %}</tr>
+    <tr><td class="muted">Installation</td>{% for p in packages %}<td>{{ 'Yes' if p.installation_included else 'No' }}</td>{% endfor %}</tr>
+    <tr><td class="muted">Warranty</td>{% for p in packages %}<td class="fig">{{ p.warranty_years or '—' }} yrs</td>{% endfor %}</tr>
+    <tr><td class="muted">Price</td>{% for p in packages %}<td><span class="price" style="font-size:1rem">{{ p.estimated_price | pkr }}</span></td>{% endfor %}</tr>
+    <tr><td class="muted">Per kW</td>{% for p in packages %}<td class="fig">{{ p.price_per_kw | pkr }}</td>{% endfor %}</tr>
+    <tr><td></td>{% for p in packages %}<td><a href="{{ url_for('packages.detail', package_id=p.id) }}" class="btn btn-ghost btn-sm">View</a></td>{% endfor %}</tr>
+  </tbody>
+</table></div>
+{% else %}
+<div class="card"><div class="empty">
+  <h3>Pick packages to compare</h3>
+  <p class="muted small">Select two or three above and they'll line up column by column.</p>
+</div></div>
+{% endif %}
+{% endblock %}

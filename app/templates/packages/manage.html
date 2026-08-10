@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block crumb %}Catalogue / Manage{% endblock %}
+{% block topbar_actions %}<a href="{{ url_for('packages.create') }}" class="btn btn-solar btn-sm">New package</a>{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Admin</p><h1>Manage packages</h1></div>
+<div class="card"><table class="tbl">
+  <thead><tr><th>Name</th><th>Type</th><th class="num">Capacity</th><th class="num">Price</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+    {% for p in packages %}
+    <tr>
+      <td style="font-weight:500">{{ p.name }}</td>
+      <td class="small muted">{{ p.system_type.display_name }}</td>
+      <td class="num fig">{{ p.capacity_kw }} kW</td>
+      <td class="num fig">{{ p.estimated_price | pkr }}</td>
+      <td>{% if p.is_active %}<span class="tag tag-leaf">Live</span>{% else %}<span class="tag">Hidden</span>{% endif %}</td>
+      <td class="num" style="white-space:nowrap">
+        <a href="{{ url_for('packages.edit', package_id=p.id) }}" class="btn btn-ghost btn-sm">Edit</a>
+        <form method="post" action="{{ url_for('packages.toggle_active', package_id=p.id) }}" style="display:inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-ghost btn-sm">{{ 'Hide' if p.is_active else 'Show' }}</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6"><div class="empty"><h3>No packages yet</h3>
+      <p class="muted small">Add one so customers have something to match against.</p>
+      <a href="{{ url_for('packages.create') }}" class="btn btn-solar">New package</a></div></td></tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block crumb %}Sales / {{ customer.full_name }}{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('sales.start_quotation', customer_id=customer.id) }}" class="btn btn-solar btn-sm">Create quotation</a>
+{% endblock %}
+{% block content %}
+<a href="{{ url_for('sales.leads') }}" class="small muted">&larr; All leads</a>
+
+<div class="page-head" style="margin-top:.75rem">
+  <span class="tag {% if customer.lead_status.value == 'won' %}tag-leaf{% elif customer.lead_status.value == 'lost' %}tag-flag{% endif %}">{{ customer.lead_status.label }}</span>
+  <h1 style="margin:.5rem 0 .25rem">{{ customer.full_name }}</h1>
+  <p class="muted small" style="margin:0">
+    {{ customer.email }} · <span class="fig">{{ customer.phone or 'no phone' }}</span>
+    {% if customer.default_address %} · {{ customer.default_address.one_line }}{% endif %}
+  </p>
+</div>
+
+<div class="split">
+  <div>
+    {% if latest %}
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-head">What they need</div>
+      <div class="card-body">
+        <div class="grid g4" style="margin-bottom:1.25rem">
+          <div class="stat accent"><div class="stat-label">Size</div>
+            <div class="stat-value">{{ latest.recommended_capacity_kw | round(0,'floor') | int }}<span class="stat-unit">kW</span></div></div>
+          <div class="stat"><div class="stat-label">Panels</div><div class="stat-value">{{ latest.estimated_panel_count or '—' }}</div></div>
+          <div class="stat"><div class="stat-label">Battery</div>
+            <div class="stat-value">{{ latest.estimated_battery_kwh or 0 }}<span class="stat-unit">kWh</span></div></div>
+          <div class="stat"><div class="stat-label">Monthly</div>
+            <div class="stat-value">{{ latest.monthly_units_kwh | round(0) | int }}<span class="stat-unit">kWh</span></div></div>
+        </div>
+        <table class="tbl"><tbody>
+          <tr><td class="muted">Wants</td><td class="num">{{ latest.preferred_system_type.label if latest.preferred_system_type else '—' }}</td></tr>
+          <tr><td class="muted">Budget</td><td class="num fig">{{ latest.budget_min | pkr }} – {{ latest.budget_max | pkr }}</td></tr>
+          <tr><td class="muted">Backup hours</td><td class="num fig">{{ latest.required_backup_hours or 0 }}</td></tr>
+          <tr><td class="muted">Wants installed by</td><td class="num fig">{{ latest.preferred_install_date or '—' }}</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+    {% else %}
+    <div class="note note-flag" style="margin-bottom:1rem">
+      This lead hasn't run a sizing yet, so there's nothing to quote against.
+    </div>
+    {% endif %}
+
+    {% if suggested %}
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-head">Packages that fit</div>
+      <div class="card-body"><div class="grid g3">
+        {% for score, p in suggested %}
+        <div class="card" style="box-shadow:none"><div class="card-body" style="padding:1rem">
+          {% if loop.first %}<span class="tag tag-solar">Closest</span>{% endif %}
+          <div style="font-weight:500;font-size:.88rem;margin:.4rem 0 .2rem">{{ p.name }}</div>
+          <div class="small muted fig">{{ p.capacity_kw }} kW</div>
+          <div class="price" style="font-size:1rem;margin:.4rem 0 .6rem">{{ p.estimated_price | pkr }}</div>
+          <a href="{{ url_for('sales.start_quotation', customer_id=customer.id, package_id=p.id) }}" class="btn btn-ghost btn-sm btn-block">Quote this</a>
+        </div></div>
+        {% endfor %}
+      </div></div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-head">Notes</div>
+      <div class="card-body">
+        {% if customer.notes %}
+        <div style="max-height:220px;overflow-y:auto;margin-bottom:1rem">
+          {% for line in customer.notes.split('\n') %}
+            {% if line.strip() %}<p class="small" style="margin:0 0 .5rem;padding-bottom:.5rem;border-bottom:1px dashed var(--hairline)">{{ line }}</p>{% endif %}
+          {% endfor %}
+        </div>
+        {% else %}<p class="small muted" style="margin-top:0">Nothing logged yet.</p>{% endif %}
+        <form method="post" action="{{ url_for('sales.add_note', customer_id=customer.id) }}">
+          {{ note_form.hidden_tag() }}
+          {{ note_form.note(class="input", rows=2, placeholder="Called at 4pm, wants hybrid, asked about instalments…") }}
+          {{ note_form.submit(class="btn btn-night btn-sm", style="margin-top:.5rem") }}
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-head">Status</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('sales.update_status', customer_id=customer.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select name="lead_status" class="select" style="margin-bottom:.75rem">
+            {% for s in statuses %}<option value="{{ s.value }}" {% if customer.lead_status == s %}selected{% endif %}>{{ s.label }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-solar btn-block">Save status</button>
+        </form>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">Owner</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('sales.assign_rep', customer_id=customer.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select name="sales_rep_id" class="select" style="margin-bottom:.75rem">
+            <option value="">Unassigned</option>
+            {% for rep in sales_reps %}<option value="{{ rep.id }}" {% if customer.assigned_sales_rep_id == rep.id %}selected{% endif %}>{{ rep.full_name }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-ghost btn-block">Assign</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

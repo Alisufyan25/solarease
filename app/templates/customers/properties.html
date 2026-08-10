@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block crumb %}My properties{% endblock %}
+{% block topbar_actions %}<a href="{{ url_for('customers.add_property') }}" class="btn btn-solar btn-sm">Add property</a>{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Sites</p><h1>My properties</h1></div>
+{% if properties %}
+<div class="grid g2">
+  {% for p in properties %}
+  <div class="card"><div class="card-body">
+    <div style="display:flex;justify-content:space-between;align-items:start">
+      <h3 style="margin:0">{{ p.display_name }}</h3>
+      <span class="tag">{{ p.property_type.label }}</span>
+    </div>
+    <p class="small muted" style="margin:.35rem 0 1rem">{{ p.address.one_line }}</p>
+    <table class="tbl"><tbody>
+      <tr><td class="muted">Floors</td><td class="num fig">{{ p.number_of_floors or '—' }}</td></tr>
+      <tr><td class="muted">Roof area</td><td class="num fig">{{ p.roof_area_sqft or '—' }} ft²</td></tr>
+      <tr><td class="muted">Roof material</td><td class="num">{{ p.roof_material or '—' }}</td></tr>
+    </tbody></table>
+    <a href="{{ url_for('customers.edit_property', property_id=p.id) }}" class="btn btn-ghost btn-sm" style="margin-top:1rem">Edit</a>
+  </div></div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty">
+  <h3>No properties yet</h3>
+  <p class="muted small">Add the building you want solar on to get started.</p>
+  <a href="{{ url_for('customers.add_property') }}" class="btn btn-solar">Add property</a>
+</div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block crumb %}My quotations{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Offers</p><h1>My quotations</h1></div>
+{% if quotations %}
+<div class="grid g2">
+{% for q in quotations %}
+<div class="card"><div class="card-body">
+  <div style="display:flex;justify-content:space-between;align-items:start">
+    <div><div class="fig" style="font-weight:600">{{ q.quotation_number }}</div>
+      <div class="small muted">{{ q.system_capacity_kw }} kW {{ q.system_type.label }}</div></div>
+    <span class="tag {% if q.status.value == 'approved' %}tag-leaf{% elif q.status.value == 'rejected' %}tag-flag{% elif q.status.value == 'sent' %}tag-solar{% endif %}">{{ q.status.label }}</span>
+  </div>
+  <div class="price" style="margin:.75rem 0">{{ q.final_amount | pkr }}</div>
+  <a href="{{ url_for('quotations.detail', quotation_id=q.id) }}" class="btn btn-ghost btn-sm">Open</a>
+  <a href="{{ url_for('quotations.pdf', quotation_id=q.id) }}" class="btn btn-ghost btn-sm">PDF</a>
+</div></div>
+{% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><h3>No quotations yet</h3>
+<p class="muted small">Once your survey is done, a quotation appears here.</p></div></div>
+{% endif %}
+{% endblock %}

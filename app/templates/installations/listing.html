@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block crumb %}Installations{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Delivery</p><h1>Installation projects</h1></div>
+<form method="get" class="card" style="margin-bottom:1.5rem"><div class="filters">
+  <div class="field"><label class="label">Status</label>
+  <select name="status" class="select"><option value="">All</option>
+  {% for s in statuses %}<option value="{{ s.value }}" {% if current_status == s.value %}selected{% endif %}>{{ s.label }}</option>{% endfor %}
+  </select></div><button class="btn btn-night">Filter</button>
+</div></form>
+<div class="card"><table class="tbl">
+<thead><tr><th>Project</th><th>Customer</th><th class="num">System</th><th>Progress</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for p in projects %}
+<tr>
+  <td class="fig" style="font-weight:500">{{ p.project_code }}</td>
+  <td>{{ p.customer.full_name }}<div class="small muted">{{ p.property.address.city }}</div></td>
+  <td class="num fig">{{ p.system_capacity_kw }} kW</td>
+  <td style="min-width:130px">
+    <div style="background:var(--hairline);border-radius:3px;height:6px;overflow:hidden">
+      <div style="width:{{ p.progress_percent }}%;height:100%;background:var(--solar)"></div></div>
+    <div class="small muted fig">{{ p.progress_percent }}%</div>
+  </td>
+  <td><span class="tag {% if p.status.value == 'completed' %}tag-leaf{% endif %}">{{ p.status.label }}</span></td>
+  <td class="num"><a href="{{ url_for('installations.detail', project_id=p.id) }}" class="btn btn-ghost btn-sm">Open</a></td>
+</tr>{% else %}
+<tr><td colspan="6"><div class="empty"><h3>No projects</h3><p class="muted small">Projects are created when a customer approves a quotation.</p></div></td></tr>
+{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, select %}
+{% block title %}Get your estimate — SolarEase{% endblock %}
+{% block crumb %}Estimate{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">Sizing</p>
+  <h1 style="margin-bottom:.25rem">What do you use?</h1>
+  <p class="muted" style="margin:0">The units figure is on your electricity bill. Everything else is optional.</p>
+</div>
+
+<form method="post" novalidate id="reqForm">
+  {{ form.hidden_tag() }}
+  <div class="split">
+    <div>
+      <div class="card" style="margin-bottom:1rem">
+        <div class="card-head">Electricity</div>
+        <div class="card-body">
+          {{ select(form.property_id) }}
+          <div class="grid g2">{{ field(form.monthly_units_kwh) }}{{ field(form.avg_monthly_bill) }}</div>
+          <div class="grid g2">{{ select(form.connection_type) }}{{ field(form.available_roof_area) }}</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:1rem">
+        <div class="card-head">What you want</div>
+        <div class="card-body">
+          <div class="grid g2">{{ select(form.preferred_system_type) }}{{ field(form.required_backup_hours) }}</div>
+          <p class="hint" style="margin-top:-.5rem">
+            Backup hours only matter for off-grid and hybrid. Leave it at 0 for on-grid.
+          </p>
+          <div class="grid g2">{{ field(form.budget_min) }}{{ field(form.budget_max) }}</div>
+          {{ field(form.preferred_install_date) }}
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:1rem">
+        <div class="card-head">What you run</div>
+        <div class="card-body">
+          <p class="small muted" style="margin-top:0">
+            Counts here size your battery backup. Skip anything you don't have.
+          </p>
+          <div class="grid g3">
+            {% for a in appliances %}
+            <div class="field" style="margin-bottom:.75rem">
+              <label class="label" style="font-size:.75rem">
+                {{ a.name }} <span class="muted fig">{{ a.default_watts }}W</span>
+              </label>
+              <input type="number" min="0" max="500" class="input num appliance-input"
+                     name="appliance_{{ a.id }}" data-watts="{{ a.default_watts }}" placeholder="0">
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      {{ form.submit(class="btn btn-solar") }}
+    </div>
+
+    <div style="position:sticky;top:80px">
+      <div class="card">
+        <div class="card-head" style="background:var(--night);color:#fff;border-color:var(--night)">
+          Live estimate
+        </div>
+        <div class="card-body" id="preview">
+          <p class="small muted" style="margin:0">
+            Enter your monthly units and the sizing appears here as you type.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const csrf = document.querySelector('input[name="csrf_token"]').value;
+const box = document.getElementById('preview');
+let t = null;
+
+const val = id => {
+  const el = document.getElementById(id);
+  if (!el || !el.value) return null;
+  const n = parseFloat(el.value);
+  return isNaN(n) ? null : n;
+};
+
+function appliances() {
+  return [...document.querySelectorAll('.appliance-input')]
+    .map(el => ({ watts: +el.dataset.watts, quantity: parseInt(el.value || '0', 10) }))
+    .filter(r => r.quantity > 0);
+}
+
+function rung(op, value, unit, note) {
+  return `<div class="rung">
+    <div class="rung-op">${op}</div>
+    <div class="ladder-value">${value}${unit ? ` <span class="muted small">${unit}</span>` : ''}</div>
+    ${note ? `<div class="rung-note">${note}</div>` : ''}
+  </div>`;
+}
+
+async function refresh() {
+  const units = val('monthly_units_kwh');
+  if (!units || units <= 0) {
+    box.innerHTML = '<p class="small muted" style="margin:0">Enter your monthly units and the sizing appears here as you type.</p>';
+    return;
+  }
+
+  try {
+    const res = await fetch("{{ url_for('customers.api_calculate') }}", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify({
+        monthly_units_kwh: units,
+        avg_monthly_bill: val('avg_monthly_bill'),
+        available_roof_area: val('available_roof_area'),
+        backup_hours: val('required_backup_hours') || 0,
+        system_type: document.getElementById('preferred_system_type').value || null,
+        appliances: appliances()
+      })
+    });
+    const d = await res.json();
+    if (d.error) { box.innerHTML = `<p class="small muted" style="margin:0">${d.error}</p>`; return; }
+
+    box.innerHTML = `
+      <div class="ladder">
+        ${rung('Monthly', (d.daily_consumption_kwh * 30).toFixed(0), 'kWh')}
+        ${rung('÷ 30 days', d.daily_consumption_kwh, 'kWh/day')}
+        ${rung(`÷ ${d.peak_sun_hours} peak sun hours`, d.required_capacity_kw, 'kW')}
+        ${rung(`× ${d.loss_factor} losses`, d.adjusted_capacity_kw, 'kW')}
+        ${rung('Recommended', d.recommended_capacity_kw + ' kW', '')}
+      </div>
+      <table class="tbl" style="margin-top:1rem">
+        <tbody>
+          <tr><td class="muted">Panels (${d.panel_watts}W)</td><td class="num fig" style="font-weight:600">${d.estimated_panel_count}</td></tr>
+          <tr><td class="muted">Roof needed</td><td class="num fig">${d.required_roof_area_sqft} ft²</td></tr>
+          ${d.estimated_battery_kwh > 0 ? `<tr><td class="muted">Battery</td><td class="num fig">${d.estimated_battery_kwh} kWh</td></tr>` : ''}
+          ${d.connected_load_watts > 0 ? `<tr><td class="muted">Connected load</td><td class="num fig">${d.connected_load_watts} W</td></tr>` : ''}
+        </tbody>
+      </table>
+      ${!d.roof_area_sufficient ? '<div class="note note-flag" style="margin-top:1rem">Roof may be tight for this array. The survey will confirm.</div>' : ''}
+    `;
+  } catch (e) {
+    box.innerHTML = '<p class="small" style="margin:0;color:var(--flag)">Estimate unavailable. Check your connection and try again.</p>';
+  }
+}
+
+document.getElementById('reqForm').addEventListener('input', () => {
+  clearTimeout(t);
+  t = setTimeout(refresh, 350);
+});
+</script>
+{% endblock %}

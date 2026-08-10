@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block crumb %}Support queue{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">Support</p><h1>Service requests</h1></div>
+<form method="get" class="card" style="margin-bottom:1.5rem"><div class="filters">
+  <div class="field"><label class="label">Status</label>
+  <select name="status" class="select"><option value="">All</option>
+  {% for s in statuses %}<option value="{{ s.value }}" {% if current_status == s.value %}selected{% endif %}>{{ s.label }}</option>{% endfor %}
+  </select></div><button class="btn btn-night">Filter</button>
+</div></form>
+{% for m in requests %}
+<div class="card" style="margin-bottom:.75rem"><div class="card-body">
+  <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:.5rem">
+    <div>
+      <span class="fig" style="font-weight:600">{{ m.request_number }}</span>
+      <span class="tag {% if m.priority == 'high' %}tag-flag{% endif %}" style="margin-left:.5rem">{{ m.priority|title }}</span>
+      <div style="font-weight:500;margin-top:.25rem">{{ m.issue_type }}</div>
+      <div class="small muted">{{ m.customer.full_name }} · {{ m.created_at.strftime('%d %b %Y') }}</div>
+    </div>
+    <span class="tag {% if m.status.value == 'resolved' %}tag-leaf{% endif %}">{{ m.status.label }}</span>
+  </div>
+  {% if m.description %}<p class="small muted">{{ m.description }}</p>{% endif %}
+  <form method="post" action="{{ url_for('warranties.update_request', req_id=m.id) }}"
+        style="display:flex;gap:.5rem;align-items:end;flex-wrap:wrap;margin-top:.5rem">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field" style="margin:0"><label class="label">Status</label>
+      <select name="status" class="select">
+        {% for s in statuses %}<option value="{{ s.value }}" {% if m.status == s %}selected{% endif %}>{{ s.label }}</option>{% endfor %}
+      </select></div>
+    <div class="field" style="margin:0"><label class="label">Technician</label>
+      <select name="technician_id" class="select"><option value="">—</option>
+        {% for t in technicians %}<option value="{{ t.id }}" {% if m.assigned_technician_id == t.id %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+      </select></div>
+    <div class="field" style="margin:0;flex:1;min-width:200px"><label class="label">Work performed</label>
+      <input name="work_performed" class="input" value="{{ m.work_performed or '' }}"></div>
+    <button class="btn btn-night btn-sm">Update</button>
+  </form>
+</div></div>
+{% else %}
+<div class="card"><div class="empty"><h3>Queue is clear</h3><p class="muted small">No open service requests.</p></div></div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,18 @@
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.7
+Flask-Login==0.6.3
+Flask-WTF==1.2.1
+Flask-Bcrypt==1.0.1
+WTForms==3.1.2
+
+# 2.9.9 has no Python 3.14 wheel — pip tries to compile it and fails
+# with "Microsoft Visual C++ 14.0 or greater is required".
+# 2.9.12 ships cp314 wheels, so it installs without a compiler.
+psycopg2-binary==2.9.12
+
+python-dotenv==1.0.1
+email-validator==2.1.1
+Faker==25.2.0
+reportlab==4.2.0
+pytest==8.2.0

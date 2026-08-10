@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block crumb %}Past estimates{% endblock %}
+{% block topbar_actions %}<a href="{{ url_for('customers.energy_requirement') }}" class="btn btn-solar btn-sm">New estimate</a>{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">History</p><h1>Past estimates</h1></div>
+{% if requirements %}
+<div class="card"><table class="tbl">
+  <thead><tr><th>Date</th><th>Property</th><th class="num">Units</th><th class="num">Size</th><th class="num">Panels</th><th></th></tr></thead>
+  <tbody>
+    {% for r in requirements %}
+    <tr>
+      <td class="fig">{{ r.created_at.strftime('%d %b %Y') }}</td>
+      <td>{{ r.property.display_name }}</td>
+      <td class="num fig">{{ r.monthly_units_kwh }}</td>
+      <td class="num fig" style="font-weight:600">{{ r.recommended_capacity_kw | round(0,'floor') | int if r.recommended_capacity_kw else '—' }} kW</td>
+      <td class="num fig">{{ r.estimated_panel_count or '—' }}</td>
+      <td class="num"><a href="{{ url_for('customers.calculation_result', req_id=r.id) }}" class="btn btn-ghost btn-sm">View</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="card"><div class="empty">
+  <h3>No estimates yet</h3>
+  <p class="muted small">Run one from your monthly units and it'll appear here.</p>
+  <a href="{{ url_for('customers.energy_requirement') }}" class="btn btn-solar">Get an estimate</a>
+</div></div>
+{% endif %}
+{% endblock %}
